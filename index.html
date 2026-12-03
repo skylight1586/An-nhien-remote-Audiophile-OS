@@ -572,6 +572,7 @@ function demoResponse(path, body) {
   if (path === "/api/yt/lich-su" || path === "/api/yt/yeu-thich") return {muc: []};
   if (path === "/api/queue") return [{id: 1, vi_tri: 0, ten: "Diễm Xưa (Audiophile Master)", nghe_si: "Khánh Ly", album: "Demo FLAC 96kHz", dai: 318}];
   if (path === "/api/playlists") return ["Nhạc Vàng Đêm Khuya", "Trịnh Công Sơn Acoustic"];
+  if (path.startsWith("/api/playlist-items")) return {ten: "Nhạc Vàng Đêm Khuya", tong_giay: 636, bai: [{vi_tri: 0, uri: "NAS/demo1.flac", ten: "Diễm Xưa (Audiophile Master)", nghe_si: "Khánh Ly", album: "Demo FLAC", dai: 318, anh: "", youtube: ""}, {vi_tri: 1, uri: "NAS/demo2.flac", ten: "Hạ Trắng (Acoustic)", nghe_si: "Trịnh Công Sơn", album: "Demo FLAC", dai: 318, anh: "", youtube: ""}]};
   if (path.startsWith("/api/ls")) return {path: "", thu_muc: [], bai: [], tong_giay: 0};
   if (path === "/api/spotify/status") return {cai: true, chay: true, phien: false, ten_may: "Pi4DAT · DEMO", dac: true, am_luong: demoVol};
   return {ok: true};
@@ -1223,15 +1224,18 @@ async function loadLibBody() {
   if (libSeg === "playlists") {
     try {
       const ds = await api("/api/playlists");
-      el.innerHTML = ds.length ? ds.map(n => `<div class="list-item">
-        <div class="list-mid"><div class="list-t">${esc(n)}</div></div>
+      el.innerHTML = ds.length ? ds.map(n => `<div class="list-item" data-plopen="${esc(n)}">
+        <div class="list-thumb" style="font-size:20px">♫</div>
+        <div class="list-mid"><div class="list-t">${esc(n)}</div><div class="list-s">Chạm để mở xem & chọn bài</div></div>
         <button class="btn sm primary" data-plp="${esc(n)}">▶ Phát</button>
-        <button class="btn sm" data-pla="${esc(n)}">＋</button>
+        <button class="btn sm" data-pla="${esc(n)}" title="Thêm vào hàng đợi">＋</button>
       </div>`).join("") : '<div class="empty">Chưa có danh sách phát đã lưu.</div>';
       el.onclick = e => {
         const p1 = e.target.closest("[data-plp]"), p2 = e.target.closest("[data-pla]");
-        if (p1) cmd("tai_ds", {ten: p1.dataset.plp, thay: true}).then(() => toast("Đang phát: " + p1.dataset.plp));
-        if (p2) cmd("tai_ds", {ten: p2.dataset.pla, thay: false}).then(() => toast("Đã thêm: " + p2.dataset.pla));
+        if (p1) { e.stopPropagation(); return cmd("tai_ds", {ten: p1.dataset.plp, thay: true}).then(() => toast("Đang phát: " + p1.dataset.plp)); }
+        if (p2) { e.stopPropagation(); return cmd("tai_ds", {ten: p2.dataset.pla, thay: false}).then(() => toast("Đã thêm: " + p2.dataset.pla)); }
+        const row = e.target.closest("[data-plopen]");
+        if (row) openSavedPlaylist(row.dataset.plopen);
       };
     } catch (e) { el.innerHTML = `<div class="empty err">${esc(e.message)}</div>`; }
     return;
@@ -1275,6 +1279,51 @@ async function loadLibBody() {
       if (dir) { libPath = dir.dataset.dir; return loadLibBody(); }
       const bi = e.target.closest("[data-bi]");
       if (bi) cmd("phat_thu_muc", {path: libPath, tu: +bi.dataset.bi}).then(() => toast("Đang phát bài…"));
+    };
+  } catch (e) { el.innerHTML = `<div class="empty err">${esc(e.message)}</div>`; }
+}
+
+async function openSavedPlaylist(ten) {
+  const el = $("libBody"); if (!el) return;
+  el.innerHTML = '<div class="empty">Đang đọc danh sách bài…</div>';
+  try {
+    const info = await api("/api/playlist-items?ten=" + encodeURIComponent(ten));
+    const ds = info.bai || [];
+    const curFile = S.bai ? S.bai.file : "";
+    el.innerHTML = `<div class="card" style="margin-bottom:10px">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px">
+        <button class="btn sm" id="plBack">‹ Danh sách đã lưu</button>
+        <button class="btn sm danger" id="plDelAll">Xóa DS</button>
+      </div>
+      <div style="font-size:17px;font-weight:700">${esc(info.ten)}</div>
+      <div style="font-size:12.5px;color:var(--muted);margin:2px 0 10px">${ds.length} bài${info.tong_giay ? " · " + fmtTime(info.tong_giay) : ""} · Chạm bài bất kỳ để phát ngay</div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap">
+        <button class="btn sm primary" id="plPlayAll">▶ Phát tất cả</button>
+        <button class="btn sm" id="plAddAll">＋ Thêm vào hàng đợi</button>
+      </div>
+    </div>` + (ds.length ? ds.map(b => {
+      const thumb = b.anh ? b.anh : (DEMO_MODE ? "" : piUrl("/thumb?path=" + encodeURIComponent(b.uri)));
+      return `<div class="list-item${curFile === b.uri ? " now" : ""}" data-pidx="${b.vi_tri}">
+        <div class="list-num">${b.vi_tri + 1}</div>
+        <div class="list-thumb${b.youtube ? " yt" : ""}" style="${thumb ? `background-image:url('${esc(thumb)}')` : ""}"></div>
+        <div class="list-mid"><div class="list-t">${esc(b.ten)}</div><div class="list-s">${esc([b.nghe_si, b.album].filter(Boolean).join(" · "))}</div></div>
+        <div class="list-dur">${b.dai ? fmtTime(b.dai) : ""}</div>
+        <button class="list-btn" data-pa="add" title="Thêm bài này vào hàng đợi">＋</button>
+        <button class="list-btn" data-pa="del" title="Bỏ bài khỏi danh sách">✕</button>
+      </div>`;
+    }).join("") : '<div class="empty">Danh sách này chưa có bài nào.</div>');
+    $("plBack").onclick = () => loadLibBody();
+    $("plPlayAll").onclick = () => cmd("tai_ds", {ten: info.ten, thay: true}).then(() => toast("Đang phát: " + info.ten));
+    $("plAddAll").onclick = () => cmd("tai_ds", {ten: info.ten, thay: false}).then(() => toast("Đã thêm vào hàng đợi: " + info.ten));
+    $("plDelAll").onclick = () => confirmBox(`Xóa danh sách “${info.ten}”?`, "Xóa danh sách", () => cmd("xoa_ds", {ten: info.ten}).then(() => { toast("Đã xóa: " + info.ten); loadLibBody(); }), true);
+    el.onclick = e => {
+      const row = e.target.closest("[data-pidx]"); if (!row) return;
+      const idx = +row.dataset.pidx;
+      const act = e.target.closest("[data-pa]");
+      if (act && act.dataset.pa === "add") { e.stopPropagation(); return cmd("them_bai_tu_ds", {ten: info.ten, vi_tri: idx}).then(() => toast("Đã thêm bài vào hàng đợi")); }
+      if (act && act.dataset.pa === "del") { e.stopPropagation(); return cmd("xoa_bai_trong_ds", {ten: info.ten, vi_tri: idx}).then(() => { toast("Đã bỏ bài khỏi danh sách"); openSavedPlaylist(info.ten); }); }
+      toast("Đang phát bài đã chọn…");
+      cmd("phat_tu_ds", {ten: info.ten, vi_tri: idx}).then(() => setTimeout(() => openSavedPlaylist(info.ten), 500));
     };
   } catch (e) { el.innerHTML = `<div class="empty err">${esc(e.message)}</div>`; }
 }
