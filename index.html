@@ -395,6 +395,64 @@ main { max-width: 920px; margin: 0 auto; padding: 14px 16px 20px; }
 
 .pair-box { background: rgba(29, 185, 84, 0.12); border: 1px solid var(--sp); border-radius: 12px; padding: 14px; text-align: center; margin: 10px 0; }
 .pair-code { font: 700 28px var(--mono); letter-spacing: 0.14em; margin: 6px 0; }
+
+/* ===== TACTILE FEEDBACK, MICRO-INTERACTIONS & ICON STATES ===== */
+@keyframes anRip { from { transform: scale(0); opacity: 0.42; } to { transform: scale(2.8); opacity: 0; } }
+@keyframes anPop { 0% { transform: scale(1); } 40% { transform: scale(1.24); } 75% { transform: scale(0.94); } 100% { transform: scale(1); } }
+@keyframes anSpin { to { transform: rotate(360deg); } }
+@keyframes anSpinOnce { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+@keyframes anNudgeR { 0%,100% { transform: translateX(0); } 45% { transform: translateX(5px); } }
+@keyframes anNudgeL { 0%,100% { transform: translateX(0); } 45% { transform: translateX(-5px); } }
+@keyframes anPulseRing { 0% { box-shadow: 0 0 0 0 var(--accent-soft); } 70% { box-shadow: 0 0 0 10px rgba(0,0,0,0); } 100% { box-shadow: 0 0 0 0 rgba(0,0,0,0); } }
+@keyframes anEq { 0%,100% { transform: scaleY(0.28); } 50% { transform: scaleY(1); } }
+
+.btn, .pill-btn, .icon-btn, .list-btn, .mini-play, .mini-next, .mini-vol, .np-ctrls button, .tabbar button, .vol-step, .vol-presets button, .segs button, .src-card, .list-item {
+  position: relative; overflow: hidden;
+  transition: transform 0.14s cubic-bezier(.2,.8,.2,1), background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
+}
+.btn:active, .pill-btn:active, .icon-btn:active, .list-btn:active, .mini-play:active, .mini-next:active, .mini-vol:active, .np-ctrls button:active, .vol-step:active, .vol-presets button:active, .segs button:active {
+  transform: scale(0.91);
+}
+.list-item:active { transform: scale(0.985); }
+.tabbar button:active { transform: scale(0.92); }
+.an-rip {
+  position: absolute; border-radius: 50%; pointer-events: none;
+  background: currentColor; opacity: 0.35; transform: scale(0);
+  animation: anRip 0.48s cubic-bezier(.2,.7,.3,1) forwards;
+}
+.fx-pop { animation: anPop 0.36s cubic-bezier(.2,.9,.3,1.2); }
+.fx-spin svg, .fx-spin { animation: anSpinOnce 0.46s cubic-bezier(.2,.8,.2,1); }
+.fx-nudge-r svg { animation: anNudgeR 0.28s ease; }
+.fx-nudge-l svg { animation: anNudgeL 0.28s ease; }
+.an-spinner { width: 16px; height: 16px; animation: anSpin 0.72s linear infinite; display: block; }
+.busy { pointer-events: none; opacity: 0.85; }
+.list-btn.done, .btn.done { color: var(--green) !important; border-color: var(--green) !important; background: rgba(48, 209, 88, 0.14) !important; }
+.list-btn.liked { color: #ff3b5c !important; border-color: rgba(255, 59, 92, 0.5) !important; background: rgba(255, 59, 92, 0.14) !important; }
+.list-btn.saved { color: var(--accent) !important; border-color: var(--accent) !important; background: var(--accent-soft) !important; }
+.list-btn svg { width: 18px; height: 18px; display: block; transition: transform 0.2s; }
+
+.mini-play.playing, .np-ctrls .big.playing { animation: anPulseRing 2.2s infinite; }
+.np-ctrls button.on {
+  color: var(--accent); background: var(--accent-soft);
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+.np-ctrls button.on::after {
+  content: ""; position: absolute; bottom: 5px; left: 50%; transform: translateX(-50%);
+  width: 5px; height: 5px; border-radius: 50%; background: var(--accent);
+}
+.tabbar button svg { transition: transform 0.22s cubic-bezier(.2,.9,.3,1.25); }
+.tabbar button.on svg { transform: translateY(-1.5px) scale(1.1); }
+.tabbar button.on::before {
+  content: ""; position: absolute; top: 0; left: 50%; transform: translateX(-50%);
+  width: 28px; height: 2.5px; border-radius: 0 0 4px 4px; background: var(--accent);
+}
+
+/* Mini animated equalizer for currently playing row */
+.eq-bars { display: inline-flex; align-items: flex-end; justify-content: center; gap: 2px; height: 14px; width: 16px; }
+.eq-bars i { width: 3px; height: 100%; border-radius: 2px; background: var(--accent); transform-origin: bottom; animation: anEq 0.78s ease-in-out infinite; }
+.eq-bars i:nth-child(2) { animation-delay: 0.18s; animation-duration: 0.62s; }
+.eq-bars i:nth-child(3) { animation-delay: 0.34s; animation-duration: 0.86s; }
+.eq-bars.paused i { animation: none; transform: scaleY(0.32); opacity: 0.65; }
 </style>
 </head>
 <body>
@@ -470,7 +528,14 @@ main { max-width: 920px; margin: 0 auto; padding: 14px 16px 20px; }
     </div>
 
     <div class="seek-bar" id="npSeek"><i id="npSeekFill"></i></div>
-    <div class="seek-times"><span id="npCur">0:00</span><span id="npTot">0:00</span></div>
+    <div class="seek-times" style="align-items:center">
+      <span id="npCur">0:00</span>
+      <span style="display:inline-flex;gap:8px">
+        <button class="pill-btn" id="npBack10" style="height:28px;padding:0 10px;font-size:11.5px" title="Tua lùi 10 giây">↺ 10s</button>
+        <button class="pill-btn" id="npFwd10" style="height:28px;padding:0 10px;font-size:11.5px" title="Tua tới 10 giây">10s ↻</button>
+      </span>
+      <span id="npTot">0:00</span>
+    </div>
 
     <div class="np-ctrls">
       <button id="npShuf" title="Trộn bài"><svg viewBox="0 0 24 24"><path d="M14.8 4H20v5.2l-1.9-1.9-3.5 3.5-1.4-1.4 3.5-3.5L14.8 4zM4 5.4 5.4 4 20 18.6V14.8l-1.9 1.9-3.5-3.5 1.4-1.4 3.5 3.5L20 14.8V20h-5.2l1.9-1.9L4 5.4zM4 18.6l5.3-5.3 1.4 1.4L5.4 20 4 18.6z"/></svg></button>
@@ -483,18 +548,23 @@ main { max-width: 920px; margin: 0 auto; padding: 14px 16px 20px; }
     <div class="vol-card">
       <div class="vol-head">
         <span id="npVolLabel">Âm lượng · DAC USB</span>
-        <b id="npVolNum">--%</b>
+        <span style="display:inline-flex;align-items:center;gap:8px">
+          <button class="pill-btn" id="npVolLockBtn" style="height:26px;padding:0 9px;font-size:11px" title="Khóa âm lượng 100% Bit-Perfect">🔓 Khóa 100%</button>
+          <b id="npVolNum">--%</b>
+        </span>
       </div>
-      <div class="vol-row">
-        <button class="vol-step" id="npVolMinus">−</button>
-        <input type="range" id="npVolRange" min="0" max="100" step="1" value="50">
-        <button class="vol-step" id="npVolPlus">+</button>
-      </div>
-      <div class="vol-presets">
-        <button data-vp="0">Tắt</button>
-        <button data-vp="30">Đêm 30%</button>
-        <button data-vp="60">60%</button>
-        <button data-vp="100">Gốc 100%</button>
+      <div id="npVolBody">
+        <div class="vol-row">
+          <button class="vol-step" id="npVolMinus">−</button>
+          <input type="range" id="npVolRange" min="0" max="100" step="1" value="50">
+          <button class="vol-step" id="npVolPlus">+</button>
+        </div>
+        <div class="vol-presets">
+          <button data-vp="0">Tắt</button>
+          <button data-vp="30">Đêm 30%</button>
+          <button data-vp="60">60%</button>
+          <button data-vp="100">Gốc 100%</button>
+        </div>
       </div>
     </div>
   </div>
@@ -510,6 +580,72 @@ const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt
 const fmtTime = g => { g = Math.max(0, Math.round(g || 0)); const h = Math.floor(g / 3600), m = Math.floor(g % 3600 / 60), s = g % 60; return (h ? h + ":" + String(m).padStart(2, "0") : m) + ":" + String(s).padStart(2, "0"); };
 const isYtFile = f => /^http:\/\/127\.0\.0\.1:8098\/phat\//.test(String(f || ""));
 const ytIdOf = f => { const m = String(f || "").match(/\/phat\/([A-Za-z0-9_-]{11})$/); return m ? m[1] : ""; };
+const normVi = s => String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/đ/gi, "d").toLowerCase();
+let volLocked = (() => { try { return localStorage.getItem("an_vol_lock") === "1"; } catch (e) { return false; } })();
+
+/* Crisp SVG icons with Outline vs Filled states + Micro-interaction helpers */
+const IC = {
+  heart: on => on
+    ? '<svg viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1.6"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>'
+    : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>',
+  lib: on => on
+    ? '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M17 3H7a2 2 0 0 0-2 2v16l7-3 7 3V5a2 2 0 0 0-2-2z"/></svg>'
+    : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>',
+  plus: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>',
+  check: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 13l4 4L19 7"/></svg>',
+  del: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg>',
+  up: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 15l-6-6-6 6"/></svg>',
+  down: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>',
+  nextPlay: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h10M4 12h7M4 18h7"/><path d="M16 12l5 3-5 3v-6z" fill="currentColor"/></svg>',
+  spin: '<svg class="an-spinner" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 3a9 9 0 1 0 9 9"/></svg>',
+  moon: '<svg viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 9 9c0-.46-.04-.92-.1-1.36a5.389 5.389 0 0 1-4.4 2.26 5.403 5.403 0 0 1-3.14-9.8c-.44-.06-.9-.1-1.36-.1z"/></svg>',
+  sun: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4" fill="currentColor"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg>',
+  eq: playing => `<span class="eq-bars${playing ? "" : " paused"}"><i></i><i></i><i></i></span>`
+};
+
+function pulseFx(el, cls = "fx-pop") {
+  if (!el) return;
+  el.classList.remove("fx-pop", "fx-spin", "fx-nudge-r", "fx-nudge-l");
+  void el.offsetWidth;
+  el.classList.add(cls);
+  setTimeout(() => el && el.classList.remove(cls), 520);
+}
+async function runBtnFx(btn, fn, opts = {}) {
+  if (!btn || btn.classList.contains("busy")) return;
+  const oldHtml = btn.innerHTML;
+  btn.classList.add("busy");
+  if (!opts.keepContent) btn.innerHTML = IC.spin;
+  try {
+    const res = await fn();
+    btn.classList.remove("busy");
+    if (opts.doneFlash !== false) {
+      btn.classList.add("done");
+      btn.innerHTML = opts.doneHtml || IC.check;
+      pulseFx(btn, "fx-pop");
+      setTimeout(() => { if (btn.isConnected) { btn.classList.remove("done"); btn.innerHTML = oldHtml; } }, opts.doneMs || 1400);
+    } else {
+      btn.innerHTML = oldHtml;
+      pulseFx(btn, "fx-pop");
+    }
+    return res;
+  } catch (e) {
+    btn.classList.remove("busy");
+    btn.innerHTML = oldHtml;
+    throw e;
+  }
+}
+document.addEventListener("pointerdown", e => {
+  const t = e.target.closest(".btn,.pill-btn,.icon-btn,.list-btn,.mini-play,.mini-next,.mini-vol,.np-ctrls button,.tabbar button,.vol-step,.vol-presets button,.segs button,.src-card,.list-item");
+  if (!t || t.disabled) return;
+  const r = t.getBoundingClientRect();
+  const sz = Math.max(r.width, r.height, 44);
+  const sp = document.createElement("span");
+  sp.className = "an-rip";
+  sp.style.cssText = `width:${sz}px;height:${sz}px;left:${e.clientX - r.left - sz / 2}px;top:${e.clientY - r.top - sz / 2}px`;
+  t.appendChild(sp);
+  setTimeout(() => sp.remove(), 500);
+  if (navigator.vibrate) try { navigator.vibrate(8); } catch (_) {}
+}, {passive: true});
 
 let toastTimer;
 function toast(msg, ms = 2500) {
@@ -567,7 +703,10 @@ function demoResponse(path, body) {
       dich_vu: [["mpd", "active"], ["spotify-pi", "active"], ["youtube-pi", "active"], ["shairport-sync", "active"]]
     };
   }
-  if (path === "/api/dac") return {co: true, ten: "DAC USB Audiophile (Demo)"};
+  if (path === "/api/dac") return {co: true, usb: true, ten: "DAC USB Audiophile (Demo)", ma: "16d0:0a23", tan_so: [44100, 48000, 88200, 96000, 176400, 192000], dinh_dang: ["S32_LE"], dau_ra: "96 kHz / S32_LE", dsd: false, toi_da: 192000, am_luong_db: null};
+  if (path === "/api/nas") return {kieu: "smb", may_chu: "", thu_muc: [], tai_khoan: "", co_mat_khau: false, smb1: false};
+  if (path === "/api/phan-cung") return {ok: true, cai_dat: {wifi: false, bt: false, audio35: false, led: false}, dang_chay: {wifi: false, bt: false, audio35: false, led: false}, can_reboot: false, audiophile_toi_da: true, wifi_luu: [], wifi_hien_tai: {ssid: "", ip: ""}, eth_ip: "192.168.1.27"};
+  if (path === "/api/phan-cung/wifi-quet") return {ok: true, dang_bat: false, ds: []};
   if (path === "/api/goi-y") return [];
   if (path === "/api/yt/lich-su" || path === "/api/yt/yeu-thich") return {muc: []};
   if (path === "/api/queue") return [{id: 1, vi_tri: 0, ten: "Diễm Xưa (Audiophile Master)", nghe_si: "Khánh Ly", album: "Demo FLAC 96kHz", dai: 318}];
@@ -650,6 +789,8 @@ function applyStyleUI() {
   $("btnStyle").classList.toggle("active", st === "hifi");
   $("npThemeBtn").textContent = st === "hifi" ? "✦ Roon" : "◉ Hi-Fi VU";
   $("btnMode").style.display = st === "hifi" ? "none" : "inline-flex";
+  $("btnMode").innerHTML = md === "light" ? IC.sun : IC.moon;
+  $("btnMode").title = md === "light" ? "Đang sáng · Chạm chuyển tối" : "Đang tối · Chạm chuyển sáng";
   $("metaTheme").content = st === "hifi" ? "#120f0c" : (md === "light" ? "#f5f4f0" : "#0d0d10");
 }
 function toggleStyle() {
@@ -658,6 +799,8 @@ function toggleStyle() {
   document.documentElement.dataset.style = nxt;
   try { localStorage.setItem("an_style", nxt); } catch (e) {}
   applyStyleUI();
+  pulseFx($("btnStyle"), "fx-pop");
+  pulseFx($("npThemeBtn"), "fx-pop");
   toast(nxt === "hifi" ? "Chế độ Hi-Fi Cổ Điển · Đồng hồ VU" : "Chế độ Roon / Apple Music Tối giản");
 }
 function toggleMode() {
@@ -666,6 +809,7 @@ function toggleMode() {
   document.documentElement.dataset.mode = nxt;
   try { localStorage.setItem("an_mode", nxt); localStorage.setItem("mau", nxt === "dark" ? "toi" : "sang"); } catch (e) {}
   applyStyleUI();
+  pulseFx($("btnMode"), "fx-spin");
 }
 $("btnStyle").onclick = toggleStyle;
 $("npThemeBtn").onclick = toggleStyle;
@@ -695,7 +839,7 @@ async function openSaveToLibraryModal(defaultName, items, isSpotifyFree = false)
   try { pls = await api("/api/playlists"); } catch (e) {}
   const existing = pls.length ? `<div style="margin:10px 0"><div style="font-size:12px;color:var(--muted);margin-bottom:6px">Hoặc thêm vào danh sách đã có trong Thư viện:</div><div style="display:flex;flex-wrap:wrap;gap:6px">${pls.map(n => `<button class="btn sm" data-ex="${esc(n)}">＋ ${esc(n)}</button>`).join("")}</div></div>` : "";
   openModal(`<div class="dialog-h"><h3>Lưu vào Thư viện (Danh sách phát)</h3><button class="icon-btn m-close">✕</button></div>
-    <p style="font-size:13px;color:var(--muted);margin:0 0 10px">Sẽ lưu <b>${items.length}</b> bài vào mục <b>Thư viện → Danh sách đã lưu</b> (không ảnh hưởng hàng đợi đang phát).${isSpotifyFree && items.length > 1 ? " Lưu tối đa 25 bài đầu, mất khoảng vài giây để tìm nguồn audio." : ""}</p>
+    <p style="font-size:13px;color:var(--muted);margin:0 0 10px">Sẽ lưu toàn bộ <b>${items.length}</b> bài vào mục <b>Thư viện → Danh sách đã lưu</b> (không giới hạn số bài, không ảnh hưởng hàng đợi đang phát).${isSpotifyFree && items.length > 1 ? " Sẽ tự tìm nguồn audio theo từng đợt để lưu đủ cả danh sách." : ""}</p>
     <div class="search-row" style="margin-bottom:6px">
       <input class="inp" id="svName" placeholder="Đặt tên danh sách…" value="${esc((defaultName || "Nhạc yêu thích").slice(0, 80))}">
       <button class="btn primary" id="svGo">Lưu mới</button>
@@ -704,14 +848,35 @@ async function openSaveToLibraryModal(defaultName, items, isSpotifyFree = false)
   const doSave = async ten => {
     ten = (ten || "").trim();
     if (!ten) return toast("Nhập tên danh sách");
-    closeModal();
-    toast(isSpotifyFree ? "Đang tìm audio & lưu vào Thư viện…" : "Đang lưu vào Thư viện…", 15000);
+    const step = isSpotifyFree ? 12 : 250;
+    let huy = false, tongThem = 0, tongDs = 0, daXuLy = 0, tenThuc = ten;
+    openModal(`<div class="dialog-h"><h3>Đang lưu vào Thư viện</h3><button class="icon-btn" id="svStop" title="Dừng">✕</button></div>
+      <div style="font-size:14px;font-weight:600;margin-bottom:6px">${esc(ten)}</div>
+      <div id="svProgTxt" style="font-size:13px;color:var(--muted);margin-bottom:10px">Đang chuẩn bị lưu ${items.length} bài…</div>
+      <div style="height:8px;border-radius:99px;background:var(--bg2);overflow:hidden;border:1px solid var(--border)"><div id="svProgBar" style="height:100%;width:0%;background:var(--accent);transition:width .25s"></div></div>
+      <div style="display:flex;justify-content:flex-end;margin-top:12px"><button class="btn sm" id="svStopBtn">Dừng lại</button></div>`);
+    const dung = () => { huy = true; if ($("svProgTxt")) $("svProgTxt").textContent = "Đang dừng sau đợt hiện tại…"; };
+    $("svStop").onclick = dung; $("svStopBtn").onclick = dung;
     try {
-      const r = isSpotifyFree
-        ? await api("/api/spotify/cmd", {a: "free_to_mpd", ten, bai: items})
-        : await api("/api/cmd", {a: "luu_vao_thu_vien", ten, muc: items});
-      toast(`Đã lưu ${r.them ?? items.length} bài vào “${r.ten || ten}” (Thư viện)`, 3500);
-    } catch (e) { toast(e.message, 5000); }
+      for (let i = 0; i < items.length; i += step) {
+        if (huy) break;
+        const batch = items.slice(i, i + step);
+        const den = Math.min(items.length, i + batch.length);
+        if ($("svProgTxt")) $("svProgTxt").textContent = (isSpotifyFree ? "Đang tìm nguồn audio & lưu: " : "Đang lưu: ") + `${i + 1}–${den} / ${items.length} bài (đã thêm ${tongThem})…`;
+        if ($("svProgBar")) $("svProgBar").style.width = Math.round((i / Math.max(1, items.length)) * 100) + "%";
+        const r = isSpotifyFree
+          ? await api("/api/spotify/cmd", {a: "free_to_mpd", ten, bai: batch, cho_phep_rong: true})
+          : await api("/api/cmd", {a: "luu_vao_thu_vien", ten, muc: batch});
+        tongThem += Number(r.them || 0);
+        if (r.tong) tongDs = r.tong;
+        if (r.ten) tenThuc = r.ten;
+        daXuLy = den;
+        if ($("svProgBar")) $("svProgBar").style.width = Math.round((daXuLy / Math.max(1, items.length)) * 100) + "%";
+      }
+      closeModal();
+      const duoi = tongDs ? ` · tổng ${tongDs} bài trong danh sách` : "";
+      toast(huy ? `Đã dừng (${daXuLy}/${items.length} bài · thêm ${tongThem} bài vào “${tenThuc}”)` : `Đã lưu thêm ${tongThem} bài vào “${tenThuc}”${duoi}`, 4500);
+    } catch (e) { closeModal(); toast(e.message, 5000); }
   };
   $("svGo").onclick = () => doSave($("svName").value);
   $("dialog").querySelectorAll("[data-ex]").forEach(b => b.onclick = () => doSave(b.dataset.ex));
@@ -720,7 +885,7 @@ async function openSaveToLibraryModal(defaultName, items, isSpotifyFree = false)
 async function openAddSpPlaylistModal(trackUri, trackName) {
   openModal(`<div class="dialog-h"><h3>Thêm vào Playlist Spotify</h3><button class="icon-btn m-close">✕</button></div><div class="empty">Đang tải playlist của bạn…</div>`);
   try {
-    const d = await api("/api/spotify/library?loai=playlists&limit=100");
+    const d = await api("/api/spotify/library?loai=playlists&limit=500");
     const editable = (d.items || []).filter(p => p.can_edit);
     if (!editable.length) {
       $("dialog").innerHTML = `<div class="dialog-h"><h3>Thêm vào Playlist Spotify</h3><button class="icon-btn m-close">✕</button></div><div class="empty">Không có playlist nào bạn có quyền chỉnh sửa.</div>`;
@@ -779,10 +944,34 @@ function activePlayer() {
   };
 }
 
-/* ===== GLOBAL VOLUME ENGINE ===== */
-function setVolume(muc) {
+/* ===== GLOBAL VOLUME ENGINE + BIT-PERFECT 100% LOCK ===== */
+function toggleVolLock(want) {
+  const next = typeof want === "boolean" ? want : !volLocked;
+  const finish = () => {
+    volLocked = next;
+    try { localStorage.setItem("an_vol_lock", next ? "1" : "0"); } catch (e) {}
+    renderPlayerBars();
+    if (curTab === "dev") renderDev();
+    toast(next ? "🔒 Đã khóa âm lượng 100% (Bit-Perfect) · Chỉnh to/nhỏ trên ampli ngoài" : "🔓 Đã mở khóa điều chỉnh âm lượng phần mềm", 3500);
+  };
+  if (next) {
+    const p = activePlayer();
+    const cur = volPending ?? p.vol;
+    if (typeof cur === "number" && cur < 100) {
+      return confirmBox(`Khóa Bit-Perfect 100%? Âm lượng phần mềm sẽ tăng từ ${cur}% lên 100% — hãy hạ nhỏ ampli ngoài trước!`, "Đã hạ ampli, khóa 100%", () => {
+        volLocked = false;
+        setVolume(100, true);
+        finish();
+      }, true);
+    }
+  }
+  finish();
+}
+
+function setVolume(muc, force = false) {
   const p = activePlayer();
   if (p.vol === null) return toast("AirPlay chỉnh âm lượng trên iPhone/Mac");
+  if (volLocked && !force) return toast("🔒 Âm lượng đang khóa 100% Bit-Perfect · Bấm Mở khóa để chỉnh", 3000);
   muc = Math.max(0, Math.min(100, Math.round(muc)));
   const cur = volPending ?? p.vol;
   if (muc === cur) return renderPlayerBars();
@@ -797,7 +986,7 @@ function setVolume(muc) {
       renderPlayerBars();
     }).catch(() => { volPending = null; renderPlayerBars(); });
   };
-  if (muc - cur > 25) {
+  if (!force && muc - cur > 25) {
     renderPlayerBars();
     confirmBox(`Tăng âm lượng từ ${cur}% lên ${muc}%? Tiếng sẽ to hơn nhiều.`, `Tăng lên ${muc}%`, apply, true);
   } else apply();
@@ -808,18 +997,23 @@ function openVolumeModal() {
   if (p.vol === null) return toast("AirPlay: chỉnh âm lượng trực tiếp trên iPhone / Mac");
   const v = volPending ?? p.vol;
   openModal(`<div class="dialog-h"><h3>Âm lượng (${esc(p.volSrc === "spotify" ? "Spotify" : "DAC / MPD")})</h3><button class="icon-btn m-close">✕</button></div>
-    <div style="text-align:center;font:700 46px var(--mono);color:var(--accent);margin:4px 0" id="mvNum">${v}%</div>
-    <div style="text-align:center;font-size:13px;color:var(--muted);margin-bottom:14px" id="mvNote">${v === 100 ? "Tiếng gốc · Bit-Perfect 100%" : v === 0 ? "Đã tắt tiếng" : "Giảm âm lượng phần mềm"}</div>
-    <div class="vol-row">
-      <button class="vol-step" id="mvMinus">−</button>
-      <input type="range" id="mvRange" min="0" max="100" step="1" value="${v}">
-      <button class="vol-step" id="mvPlus">+</button>
-    </div>
-    <div class="vol-presets" style="margin-top:12px">
-      <button data-mv="25">25%</button><button data-mv="50">50%</button><button data-mv="75">75%</button><button data-mv="100">Gốc 100%</button>
+    <div style="text-align:center;font:700 46px var(--mono);color:var(--accent);margin:4px 0" id="mvNum">${volLocked ? "🔒 100%" : (v + "%")}</div>
+    <div style="text-align:center;font-size:13px;color:var(--muted);margin-bottom:14px" id="mvNote">${volLocked ? "Đã khóa 100% Bit-Perfect (chỉnh âm lượng trên ampli ngoài)" : v === 100 ? "Tiếng gốc · Bit-Perfect 100%" : v === 0 ? "Đã tắt tiếng" : "Giảm âm lượng phần mềm"}</div>
+    <div style="${volLocked ? "opacity:.4;pointer-events:none" : ""}">
+      <div class="vol-row">
+        <button class="vol-step" id="mvMinus">−</button>
+        <input type="range" id="mvRange" min="0" max="100" step="1" value="${v}">
+        <button class="vol-step" id="mvPlus">+</button>
+      </div>
+      <div class="vol-presets" style="margin-top:12px">
+        <button data-mv="25">25%</button><button data-mv="50">50%</button><button data-mv="75">75%</button><button data-mv="100">Gốc 100%</button>
+      </div>
+      <div style="margin-top:10px;display:flex;gap:8px">
+        <button class="btn" style="flex:1" id="mvMute">${v === 0 ? "Bật lại tiếng" : "Tắt tiếng"}</button>
+      </div>
     </div>
     <div style="margin-top:10px;display:flex;gap:8px">
-      <button class="btn" style="flex:1" id="mvMute">${v === 0 ? "Bật lại tiếng" : "Tắt tiếng"}</button>
+      <button class="btn ${volLocked ? "primary" : ""}" style="flex:1" id="mvLock">${volLocked ? "🔓 Mở khóa âm lượng phần mềm" : "🔒 Khóa cố định 100% (Bit-Perfect)"}</button>
     </div>`);
   const syncM = val => {
     $("mvNum").textContent = val + "%";
@@ -833,6 +1027,7 @@ function openVolumeModal() {
   $("mvPlus").onclick = () => { const n = Math.min(100, (volPending ?? activePlayer().vol) + 5); syncM(n); setVolume(n); };
   $("dialog").querySelectorAll("[data-mv]").forEach(b => b.onclick = () => { const n = +b.dataset.mv; syncM(n); setVolume(n); });
   $("mvMute").onclick = () => { const cur = volPending ?? activePlayer().vol; const n = cur > 0 ? 0 : volBeforeMute; syncM(n); setVolume(n); };
+  $("mvLock").onclick = () => { closeModal(); toggleVolLock(); };
 }
 
 /* ===== ANALOG VU METER ENGINE (60 FPS CANVAS) ===== */
@@ -960,9 +1155,11 @@ function renderPlayerBars() {
   const playPath = p.playing ? "M6 5h4v14H6zm8 0h4v14h-4z" : "M8 5v14l11-7z";
   $("miniPlayIc").setAttribute("d", playPath);
   $("npPlayIc").setAttribute("d", playPath);
+  $("miniPlay").classList.toggle("playing", !!p.playing);
+  $("npPlay").classList.toggle("playing", !!p.playing);
 
   const v = volPending ?? p.vol;
-  $("miniVolTxt").textContent = typeof v === "number" ? v + "%" : "iOS";
+  $("miniVolTxt").textContent = typeof v === "number" ? (volLocked ? "🔒100" : v + "%") : "iOS";
 
   const setArt = (el, url) => {
     if (url) { el.style.backgroundImage = `url('${url}')`; el.textContent = ""; }
@@ -986,12 +1183,20 @@ function renderPlayerBars() {
 
   if (typeof v === "number") {
     $("npVolLabel").textContent = (p.volSrc === "spotify" ? "Âm lượng Spotify" : "Âm lượng hệ thống") + (v === 100 ? " · Bit-Perfect" : "");
-    $("npVolNum").textContent = v + "%";
+    $("npVolNum").textContent = volLocked ? "🔒 100%" : (v + "%");
+    if ($("npVolLockBtn")) {
+      $("npVolLockBtn").textContent = volLocked ? "🔒 Đang khóa 100%" : "🔓 Khóa 100%";
+      $("npVolLockBtn").classList.toggle("active", volLocked);
+      $("npVolLockBtn").style.display = "inline-flex";
+    }
+    if ($("npVolBody")) { $("npVolBody").style.opacity = volLocked ? "0.38" : ""; $("npVolBody").style.pointerEvents = volLocked ? "none" : ""; }
     if (document.activeElement !== $("npVolRange")) $("npVolRange").value = v;
     document.querySelectorAll("[data-vp]").forEach(b => b.classList.toggle("on", +b.dataset.vp === v));
   } else {
     $("npVolLabel").textContent = "AirPlay · Chỉnh trên iPhone/Mac";
     $("npVolNum").textContent = "iOS";
+    if ($("npVolLockBtn")) $("npVolLockBtn").style.display = "none";
+    if ($("npVolBody")) { $("npVolBody").style.opacity = "0.4"; $("npVolBody").style.pointerEvents = "none"; }
   }
 
   // Update home hero live without rebuilding page
@@ -1007,25 +1212,40 @@ function renderPlayerBars() {
 
 /* Transport Controls */
 function doPlayPause() {
+  pulseFx($("miniPlay"), "fx-pop");
+  pulseFx($("npPlay"), "fx-pop");
   const p = activePlayer();
   if (p.src === "airplay") return confirmBox("Ngắt phiên AirPlay hiện tại?", "Ngắt AirPlay", () => cmd("ngat_airplay"), true);
   if (p.src === "spotify") return spCmd(p.playing ? "pause" : "resume");
   return cmd("tam_dung");
 }
-function doNext() { const p = activePlayer(); return p.src === "spotify" ? spCmd("next") : cmd("next"); }
-function doPrev() { const p = activePlayer(); return p.src === "spotify" ? spCmd("prev") : cmd("previous"); }
+function doNext() { pulseFx($("miniNext"), "fx-nudge-r"); pulseFx($("npNext"), "fx-nudge-r"); const p = activePlayer(); return p.src === "spotify" ? spCmd("next") : cmd("next"); }
+function doPrev() { pulseFx($("npPrev"), "fx-nudge-l"); const p = activePlayer(); return p.src === "spotify" ? spCmd("prev") : cmd("previous"); }
 function doSeek(pct) {
   const p = activePlayer();
   if (!p.duration) return;
   if (p.src === "spotify") return spCmd("seek", {giay: p.duration * pct});
   if (p.src === "mpd") return cmd("tua", {giay: p.duration * pct});
 }
+function doSeekDelta(delta) {
+  const p = activePlayer();
+  if (!p.duration) return toast("Bài hiện tại không hỗ trợ tua");
+  const target = Math.max(0, Math.min(Math.max(0, p.duration - 1), p.elapsed + delta));
+  if (p.src === "spotify") return spCmd("seek", {giay: target});
+  if (p.src === "mpd") return cmd("tua", {giay: target});
+}
 function doShuffle() {
+  const b = $("npShuf");
+  b.classList.toggle("on");
+  pulseFx(b, "fx-pop");
   const p = activePlayer();
   if (p.src === "spotify") return spCmd("shuffle", {bat: !p.random});
   return cmd("random");
 }
 function doRepeat() {
+  const b = $("npRep");
+  b.classList.toggle("on");
+  pulseFx(b, "fx-spin");
   const p = activePlayer();
   if (p.src === "spotify") {
     const r = (S.nguon_ds && S.nguon_ds.spotify && S.nguon_ds.spotify.repeat) || "off";
@@ -1043,11 +1263,44 @@ $("npPrev").onclick = doPrev;
 $("npShuf").onclick = doShuffle;
 $("npRep").onclick = doRepeat;
 $("npSeek").onclick = e => { const r = e.currentTarget.getBoundingClientRect(); doSeek((e.clientX - r.left) / r.width); };
+$("npBack10").onclick = () => { pulseFx($("npBack10"), "fx-pop"); doSeekDelta(-10); };
+$("npFwd10").onclick = () => { pulseFx($("npFwd10"), "fx-pop"); doSeekDelta(10); };
+$("npVolLockBtn").onclick = () => toggleVolLock();
 $("npVolRange").oninput = e => { $("npVolNum").textContent = e.target.value + "%"; };
 $("npVolRange").onchange = e => setVolume(+e.target.value);
 $("npVolMinus").onclick = () => setVolume((volPending ?? activePlayer().vol ?? 50) - 5);
 $("npVolPlus").onclick = () => setVolume((volPending ?? activePlayer().vol ?? 50) + 5);
 document.querySelectorAll("[data-vp]").forEach(b => b.onclick = () => setVolume(+b.dataset.vp));
+
+/* Touch Gestures: Swipe down to close NP, Swipe left/right on album art & mini-player to skip */
+(() => {
+  let sx = 0, sy = 0, st = 0;
+  const np = $("npSheet");
+  np.addEventListener("touchstart", e => {
+    if (e.touches.length !== 1 || e.target.closest("input,button")) return;
+    sx = e.touches[0].clientX; sy = e.touches[0].clientY; st = np.scrollTop;
+  }, {passive: true});
+  np.addEventListener("touchend", e => {
+    if (!sx && !sy) return;
+    const dx = e.changedTouches[0].clientX - sx, dy = e.changedTouches[0].clientY - sy;
+    sx = 0; sy = 0;
+    if (st <= 2 && dy > 78 && dy > Math.abs(dx) * 1.4) { np.classList.remove("open"); return; }
+    if (e.target.closest("#npArt") && Math.abs(dx) > 58 && Math.abs(dx) > Math.abs(dy) * 1.4) {
+      if (dx < 0) { doNext(); toast("Bài sau ›", 1200); } else { doPrev(); toast("‹ Bài trước", 1200); }
+    }
+  }, {passive: true});
+  let mx = 0, my = 0;
+  const mini = $("miniOpen");
+  mini.addEventListener("touchstart", e => { if (e.touches.length === 1) { mx = e.touches[0].clientX; my = e.touches[0].clientY; } }, {passive: true});
+  mini.addEventListener("touchend", e => {
+    if (!mx && !my) return;
+    const dx = e.changedTouches[0].clientX - mx, dy = e.changedTouches[0].clientY - my;
+    mx = 0; my = 0;
+    if (Math.abs(dx) > 56 && Math.abs(dx) > Math.abs(dy) * 1.5) {
+      if (dx < 0) { doNext(); toast("Bài sau ›", 1200); } else { doPrev(); toast("‹ Bài trước", 1200); }
+    }
+  }, {passive: true});
+})();
 
 /* ===== TAB 1: HOME ===== */
 async function renderHome() {
@@ -1201,20 +1454,60 @@ async function loadLibBody() {
     try {
       const ds = await api("/api/queue");
       const tot = ds.reduce((a, b) => a + (b.dai || 0), 0);
-      el.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;gap:8px">
+      let qEdit = false, qTerm = "";
+      const drawQ = () => {
+        const kw = normVi(qTerm.trim());
+        const list = kw ? ds.filter(b => normVi([b.ten, b.nghe_si, b.album].join(" ")).includes(kw)) : ds;
+        const box = $("qList"); if (!box) return;
+        box.innerHTML = list.length ? list.map(b => {
+          const isNow = String(b.vi_tri) === String(S.song);
+          return `<div class="list-item${isNow ? " now" : ""}" data-id="${b.id}">
+            <div class="list-num">${isNow ? IC.eq(S.state === "play") : (+b.vi_tri + 1)}</div>
+            <div class="list-mid"><div class="list-t">${esc(b.ten)}</div><div class="list-s">${esc([b.nghe_si, b.album].filter(Boolean).join(" · "))}</div></div>
+            <div class="list-dur">${b.dai ? fmtTime(b.dai) : ""}</div>
+            ${qEdit
+              ? `<button class="list-btn" data-qm="len" title="Đưa lên">${IC.up}</button><button class="list-btn" data-qm="xuong" title="Đưa xuống">${IC.down}</button>`
+              : (isNow ? "" : `<button class="list-btn" data-qm="ke_tiep" title="Phát kế tiếp">${IC.nextPlay}</button>`)}
+            <button class="list-btn" data-del="${b.id}" title="Bỏ">${IC.del}</button>
+          </div>`;
+        }).join("") : `<div class="empty">${ds.length ? "Không khớp bài nào trong hàng đợi." : "Hàng đợi đang trống."}</div>`;
+      };
+      el.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;gap:6px;flex-wrap:wrap">
         <span style="font-size:13px;color:var(--muted)">${ds.length} bài · ${fmtTime(tot)}</span>
-        <span style="display:flex;gap:6px"><button class="btn sm" id="qShuf">Trộn</button><button class="btn sm" id="qClr">Xóa hết</button></span>
-      </div>` + (ds.length ? ds.map(b => `<div class="list-item${String(b.vi_tri) === String(S.song) ? " now" : ""}" data-id="${b.id}">
-        <div class="list-num">${+b.vi_tri + 1}</div>
-        <div class="list-mid"><div class="list-t">${esc(b.ten)}</div><div class="list-s">${esc([b.nghe_si, b.album].filter(Boolean).join(" · "))}</div></div>
-        <div class="list-dur">${b.dai ? fmtTime(b.dai) : ""}</div>
-        <button class="list-btn" data-del="${b.id}" title="Bỏ">✕</button>
-      </div>`).join("") : '<div class="empty">Hàng đợi đang trống.</div>');
+        <span style="display:flex;gap:6px;flex-wrap:wrap">
+          ${ds.length ? '<button class="btn sm" id="qSave">💾 Lưu DS</button><button class="btn sm" id="qSort">↕ Sắp xếp</button>' : ""}
+          <button class="btn sm" id="qShuf">Trộn</button>
+          <button class="btn sm danger" id="qClr">Xóa hết</button>
+        </span>
+      </div>` + (ds.length > 3 ? `<div class="search-row" style="margin-bottom:8px"><input class="inp" id="qFilter" type="search" placeholder="Lọc nhanh bài / ca sĩ trong hàng đợi…" autocomplete="off" style="height:38px;font-size:13.5px"></div>` : "") + `<div id="qList"></div>`;
+      drawQ();
+      if ($("qFilter")) $("qFilter").oninput = e => { qTerm = e.target.value; drawQ(); };
+      if ($("qSort")) $("qSort").onclick = () => { qEdit = !qEdit; $("qSort").classList.toggle("primary", qEdit); $("qSort").textContent = qEdit ? "✓ Xong" : "↕ Sắp xếp"; drawQ(); };
+      if ($("qSave")) $("qSave").onclick = () => {
+        openModal(`<div class="dialog-h"><h3>Lưu hàng đợi thành danh sách</h3><button class="icon-btn m-close">✕</button></div>
+          <p style="font-size:13px;color:var(--muted);margin:0 0 10px">Lưu toàn bộ <b>${ds.length}</b> bài đang có trong hàng đợi vào <b>Thư viện → Danh sách đã lưu</b>.</p>
+          <div class="search-row"><input class="inp" id="qSaveName" placeholder="Nhập tên danh sách…"><button class="btn primary" id="qSaveOk">Lưu</button></div>`);
+        $("qSaveName").focus();
+        $("qSaveOk").onclick = async () => {
+          const ten = $("qSaveName").value.trim(); if (!ten) return toast("Nhập tên danh sách");
+          try { await cmd("luu_ds", {ten}); closeModal(); toast("Đã lưu danh sách: " + ten, 3500); } catch (e) {}
+        };
+      };
       $("qShuf").onclick = () => cmd("tron_hang_doi").then(loadLibBody);
       $("qClr").onclick = () => ds.length && confirmBox("Xóa toàn bộ hàng đợi?", "Xóa hết", () => cmd("clear").then(loadLibBody), true);
       el.onclick = e => {
         const del = e.target.closest("[data-del]");
-        if (del) { e.stopPropagation(); return cmd("xoa", {id: +del.dataset.del}).then(loadLibBody); }
+        if (del) { e.stopPropagation(); return runBtnFx(del, () => cmd("xoa", {id: +del.dataset.del}).then(loadLibBody), {doneFlash: false}); }
+        const qm = e.target.closest("[data-qm]");
+        if (qm) {
+          e.stopPropagation();
+          const row = qm.closest("[data-id]"); if (!row) return;
+          const h = qm.dataset.qm;
+          return runBtnFx(qm, () => cmd("chuyen_bai_hang_doi", {id: +row.dataset.id, huong: h}).then(() => {
+            if (h === "ke_tiep") toast("Đã đưa lên phát kế tiếp");
+            loadLibBody();
+          }), {doneFlash: h === "ke_tiep"});
+        }
         const row = e.target.closest("[data-id]");
         if (row) cmd("phat_id", {id: +row.dataset.id});
       };
@@ -1256,11 +1549,14 @@ async function loadLibBody() {
           <div style="display:flex;gap:6px;flex-wrap:wrap"><button class="btn sm primary" id="albPlay">▶ Phát hết</button><button class="btn sm" id="albAdd">＋ Hàng đợi</button></div>
         </div>
       </div>`;
-      html += t.bai.map((b, i) => `<div class="list-item${S.bai && S.bai.file === b.file ? " now" : ""}" data-bi="${i}">
-        <div class="list-num">${esc(b.so || i + 1)}</div>
+      html += t.bai.map((b, i) => {
+        const isNow = !!(S.bai && S.bai.file === b.file);
+        return `<div class="list-item${isNow ? " now" : ""}" data-bi="${i}">
+        <div class="list-num">${isNow ? IC.eq(S.state === "play") : esc(b.so || i + 1)}</div>
         <div class="list-mid"><div class="list-t">${esc(b.ten)}</div><div class="list-s">${esc(b.nghe_si)}</div></div>
         <div class="list-dur">${fmtTime(b.dai)}</div>
-      </div>`).join("");
+      </div>`;
+      }).join("");
     }
     if (t.thu_muc.length) {
       html += `<div class="grid" style="margin-top:10px">` + t.thu_muc.map(c => `<div class="tile" data-dir="${esc(c.path)}">
@@ -1283,47 +1579,76 @@ async function loadLibBody() {
   } catch (e) { el.innerHTML = `<div class="empty err">${esc(e.message)}</div>`; }
 }
 
-async function openSavedPlaylist(ten) {
+async function openSavedPlaylist(ten, keepSort = false, keepFilter = "") {
   const el = $("libBody"); if (!el) return;
   el.innerHTML = '<div class="empty">Đang đọc danh sách bài…</div>';
   try {
     const info = await api("/api/playlist-items?ten=" + encodeURIComponent(ten));
     const ds = info.bai || [];
     const curFile = S.bai ? S.bai.file : "";
+    let plEdit = !!keepSort, plTerm = keepFilter || "";
+    const drawPl = () => {
+      const kw = normVi(plTerm.trim());
+      const list = kw ? ds.filter(b => normVi([b.ten, b.nghe_si, b.album].join(" ")).includes(kw)) : ds;
+      const box = $("plList"); if (!box) return;
+      box.innerHTML = list.length ? list.map(b => {
+        const thumb = b.anh ? b.anh : (DEMO_MODE ? "" : piUrl("/thumb?path=" + encodeURIComponent(b.uri)));
+        const isNow = curFile === b.uri;
+        return `<div class="list-item${isNow ? " now" : ""}" data-pidx="${b.vi_tri}">
+          <div class="list-num">${isNow ? IC.eq(S.state === "play") : (b.vi_tri + 1)}</div>
+          <div class="list-thumb${b.youtube ? " yt" : ""}" style="${thumb ? `background-image:url('${esc(thumb)}')` : ""}"></div>
+          <div class="list-mid"><div class="list-t">${esc(b.ten)}</div><div class="list-s">${esc([b.nghe_si, b.album].filter(Boolean).join(" · "))}</div></div>
+          <div class="list-dur">${b.dai ? fmtTime(b.dai) : ""}</div>
+          ${plEdit
+            ? `<button class="list-btn" data-pa="up" title="Đưa lên">${IC.up}</button><button class="list-btn" data-pa="dn" title="Đưa xuống">${IC.down}</button>`
+            : `<button class="list-btn" data-pa="next" title="Phát kế tiếp">${IC.nextPlay}</button><button class="list-btn" data-pa="add" title="Thêm vào cuối hàng đợi">${IC.plus}</button>`}
+          <button class="list-btn" data-pa="del" title="Bỏ bài khỏi danh sách">${IC.del}</button>
+        </div>`;
+      }).join("") : `<div class="empty">${ds.length ? "Không tìm thấy bài nào khớp bộ lọc." : "Danh sách này chưa có bài nào."}</div>`;
+    };
     el.innerHTML = `<div class="card" style="margin-bottom:10px">
-      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:6px;flex-wrap:wrap">
         <button class="btn sm" id="plBack">‹ Danh sách đã lưu</button>
-        <button class="btn sm danger" id="plDelAll">Xóa DS</button>
+        <span style="display:flex;gap:6px">
+          <button class="btn sm" id="plRename">✏ Đổi tên</button>
+          <button class="btn sm danger" id="plDelAll">Xóa DS</button>
+        </span>
       </div>
       <div style="font-size:17px;font-weight:700">${esc(info.ten)}</div>
       <div style="font-size:12.5px;color:var(--muted);margin:2px 0 10px">${ds.length} bài${info.tong_giay ? " · " + fmtTime(info.tong_giay) : ""} · Chạm bài bất kỳ để phát ngay</div>
       <div style="display:flex;gap:6px;flex-wrap:wrap">
         <button class="btn sm primary" id="plPlayAll">▶ Phát tất cả</button>
         <button class="btn sm" id="plAddAll">＋ Thêm vào hàng đợi</button>
+        ${ds.length > 1 ? `<button class="btn sm ${plEdit ? "primary" : ""}" id="plSort">${plEdit ? "✓ Xong" : "↕ Sắp xếp"}</button>` : ""}
       </div>
-    </div>` + (ds.length ? ds.map(b => {
-      const thumb = b.anh ? b.anh : (DEMO_MODE ? "" : piUrl("/thumb?path=" + encodeURIComponent(b.uri)));
-      return `<div class="list-item${curFile === b.uri ? " now" : ""}" data-pidx="${b.vi_tri}">
-        <div class="list-num">${b.vi_tri + 1}</div>
-        <div class="list-thumb${b.youtube ? " yt" : ""}" style="${thumb ? `background-image:url('${esc(thumb)}')` : ""}"></div>
-        <div class="list-mid"><div class="list-t">${esc(b.ten)}</div><div class="list-s">${esc([b.nghe_si, b.album].filter(Boolean).join(" · "))}</div></div>
-        <div class="list-dur">${b.dai ? fmtTime(b.dai) : ""}</div>
-        <button class="list-btn" data-pa="add" title="Thêm bài này vào hàng đợi">＋</button>
-        <button class="list-btn" data-pa="del" title="Bỏ bài khỏi danh sách">✕</button>
-      </div>`;
-    }).join("") : '<div class="empty">Danh sách này chưa có bài nào.</div>');
+      ${ds.length > 3 ? `<div style="margin-top:10px"><input class="inp" id="plFilter" type="search" value="${esc(plTerm)}" placeholder="Lọc nhanh tên bài hoặc ca sĩ trong danh sách…" autocomplete="off" style="width:100%;height:38px;font-size:13.5px"></div>` : ""}
+    </div><div id="plList"></div>`;
+    drawPl();
+    if ($("plFilter")) $("plFilter").oninput = e => { plTerm = e.target.value; drawPl(); };
+    if ($("plSort")) $("plSort").onclick = () => { plEdit = !plEdit; $("plSort").classList.toggle("primary", plEdit); $("plSort").textContent = plEdit ? "✓ Xong" : "↕ Sắp xếp"; drawPl(); };
     $("plBack").onclick = () => loadLibBody();
+    $("plRename").onclick = () => {
+      openModal(`<div class="dialog-h"><h3>Đổi tên danh sách</h3><button class="icon-btn m-close">✕</button></div>
+        <div class="search-row"><input class="inp" id="plNewName" value="${esc(info.ten)}"><button class="btn primary" id="plRenOk">Lưu tên</button></div>`);
+      $("plNewName").focus(); $("plNewName").select();
+      $("plRenOk").onclick = async () => {
+        const moi = $("plNewName").value.trim(); if (!moi) return toast("Nhập tên mới");
+        try { const r = await cmd("doi_ten_ds", {cu: info.ten, moi}); closeModal(); toast("Đã đổi tên thành: " + (r.ten || moi)); openSavedPlaylist(r.ten || moi, plEdit, plTerm); } catch (e) {}
+      };
+    };
     $("plPlayAll").onclick = () => cmd("tai_ds", {ten: info.ten, thay: true}).then(() => toast("Đang phát: " + info.ten));
-    $("plAddAll").onclick = () => cmd("tai_ds", {ten: info.ten, thay: false}).then(() => toast("Đã thêm vào hàng đợi: " + info.ten));
+    $("plAddAll").onclick = () => runBtnFx($("plAddAll"), () => cmd("tai_ds", {ten: info.ten, thay: false}).then(() => toast("Đã thêm vào hàng đợi: " + info.ten)));
     $("plDelAll").onclick = () => confirmBox(`Xóa danh sách “${info.ten}”?`, "Xóa danh sách", () => cmd("xoa_ds", {ten: info.ten}).then(() => { toast("Đã xóa: " + info.ten); loadLibBody(); }), true);
     el.onclick = e => {
       const row = e.target.closest("[data-pidx]"); if (!row) return;
       const idx = +row.dataset.pidx;
       const act = e.target.closest("[data-pa]");
-      if (act && act.dataset.pa === "add") { e.stopPropagation(); return cmd("them_bai_tu_ds", {ten: info.ten, vi_tri: idx}).then(() => toast("Đã thêm bài vào hàng đợi")); }
-      if (act && act.dataset.pa === "del") { e.stopPropagation(); return cmd("xoa_bai_trong_ds", {ten: info.ten, vi_tri: idx}).then(() => { toast("Đã bỏ bài khỏi danh sách"); openSavedPlaylist(info.ten); }); }
+      if (act && act.dataset.pa === "next") { e.stopPropagation(); return runBtnFx(act, () => cmd("them_ke_tiep_tu_ds", {ten: info.ten, vi_tri: idx}).then(() => toast("Đã xếp bài phát kế tiếp"))); }
+      if (act && act.dataset.pa === "add") { e.stopPropagation(); return runBtnFx(act, () => cmd("them_bai_tu_ds", {ten: info.ten, vi_tri: idx}).then(() => toast("Đã thêm bài vào hàng đợi"))); }
+      if (act && (act.dataset.pa === "up" || act.dataset.pa === "dn")) { e.stopPropagation(); return runBtnFx(act, () => cmd("chuyen_bai_trong_ds", {ten: info.ten, vi_tri: idx, huong: act.dataset.pa === "up" ? "len" : "xuong"}).then(() => openSavedPlaylist(info.ten, plEdit, plTerm)), {doneFlash: false}); }
+      if (act && act.dataset.pa === "del") { e.stopPropagation(); return runBtnFx(act, () => cmd("xoa_bai_trong_ds", {ten: info.ten, vi_tri: idx}).then(() => { toast("Đã bỏ bài khỏi danh sách"); openSavedPlaylist(info.ten, plEdit, plTerm); }), {doneFlash: false}); }
       toast("Đang phát bài đã chọn…");
-      cmd("phat_tu_ds", {ten: info.ten, vi_tri: idx}).then(() => setTimeout(() => openSavedPlaylist(info.ten), 500));
+      cmd("phat_tu_ds", {ten: info.ten, vi_tri: idx}).then(() => setTimeout(() => openSavedPlaylist(info.ten, plEdit, plTerm), 500));
     };
   } catch (e) { el.innerHTML = `<div class="empty err">${esc(e.message)}</div>`; }
 }
@@ -1382,15 +1707,18 @@ function drawYtList(ds, emptyMsg) {
       <button class="btn sm" id="ytPlSave">💾 Lưu vào Thư viện</button>
     </div>
   </div>` : "";
-  el.innerHTML = plBar + ds.map((m, i) => `<div class="list-item${m.id === curYt ? " now" : ""}" data-yi="${i}">
+  el.innerHTML = plBar + ds.map((m, i) => {
+    const liked = ytFav.has(m.id);
+    return `<div class="list-item${m.id === curYt ? " now" : ""}" data-yi="${i}">
     <div class="list-thumb yt" style="background-image:url('${esc(m.anh)}')">${m.giay ? `<span class="tile-badge">${fmtTime(m.giay)}</span>` : ""}</div>
     <div class="list-mid"><div class="list-t">${esc(m.ten)}</div><div class="list-s">${esc(m.kenh)}</div></div>
-    <button class="list-btn" data-ya="lib" title="Lưu vào Thư viện">💾</button>
-    <button class="list-btn" data-ya="cuoi" title="Thêm hàng đợi">＋</button>
-    <button class="list-btn${ytFav.has(m.id) ? " liked" : ""}" data-ya="fav" title="Yêu thích">♥</button>
-  </div>`).join("");
+    <button class="list-btn" data-ya="lib" title="Lưu vào Thư viện">${IC.lib(false)}</button>
+    <button class="list-btn" data-ya="cuoi" title="Thêm hàng đợi">${IC.plus}</button>
+    <button class="list-btn${liked ? " liked" : ""}" data-ya="fav" title="${liked ? "Bỏ yêu thích" : "Yêu thích"}">${IC.heart(liked)}</button>
+  </div>`;
+  }).join("");
   if ($("ytPlPlay")) $("ytPlPlay").onclick = () => { toast("Đang mở cả playlist…", 8000); api("/api/yt/phat", {muc: ds, che_do: "ngay"}).then(() => { toast(`Đang phát playlist (${ds.length} bài)`); setTimeout(poll, 700); }).catch(x => toast(x.message, 5000)); };
-  if ($("ytPlQueue")) $("ytPlQueue").onclick = () => { toast("Đang thêm cả playlist…", 6000); api("/api/yt/phat", {muc: ds, che_do: "cuoi"}).then(() => toast(`Đã thêm ${ds.length} bài vào hàng đợi`)).catch(x => toast(x.message, 5000)); };
+  if ($("ytPlQueue")) $("ytPlQueue").onclick = () => runBtnFx($("ytPlQueue"), () => api("/api/yt/phat", {muc: ds, che_do: "cuoi"}).then(() => toast(`Đã thêm ${ds.length} bài vào hàng đợi`)));
   if ($("ytPlSave")) $("ytPlSave").onclick = () => openSaveToLibraryModal(ytPlTitle, ds, false);
   el.onclick = async e => {
     const row = e.target.closest("[data-yi]"); if (!row) return;
@@ -1398,6 +1726,7 @@ function drawYtList(ds, emptyMsg) {
     const act = e.target.closest("[data-ya]");
     if (act && act.dataset.ya === "lib") {
       e.stopPropagation();
+      pulseFx(act, "fx-pop");
       return openSaveToLibraryModal(m.ten, [m], false);
     }
     if (act && act.dataset.ya === "fav") {
@@ -1406,15 +1735,24 @@ function drawYtList(ds, emptyMsg) {
         const r = await api("/api/yt/yeu-thich", m);
         r.co ? ytFav.add(m.id) : ytFav.delete(m.id);
         act.classList.toggle("liked", r.co);
+        act.innerHTML = IC.heart(r.co);
+        act.title = r.co ? "Bỏ yêu thích" : "Yêu thích";
+        pulseFx(act, "fx-pop");
         toast(r.co ? "Đã lưu Yêu thích" : "Đã bỏ Yêu thích");
       } catch (x) { toast(x.message, 4000); }
       return;
     }
-    const mode = act && act.dataset.ya === "cuoi" ? "cuoi" : "ngay";
-    toast(mode === "ngay" ? "Đang mở bài ra DAC…" : "Đang thêm vào hàng đợi…", 8000);
+    if (act && act.dataset.ya === "cuoi") {
+      e.stopPropagation();
+      return runBtnFx(act, async () => {
+        await api("/api/yt/phat", {muc: [m], che_do: "cuoi"});
+        toast("Đã thêm vào hàng đợi");
+      }).catch(x => toast(x.message, 5000));
+    }
+    toast("Đang mở bài ra DAC…", 8000);
     try {
-      await api("/api/yt/phat", {muc: [m], che_do: mode});
-      toast(mode === "ngay" ? "Đang phát ra DAC" : "Đã thêm vào hàng đợi");
+      await api("/api/yt/phat", {muc: [m], che_do: "ngay"});
+      toast("Đang phát ra DAC");
       setTimeout(poll, 700);
     } catch (x) { toast(x.message, 5000); }
   };
@@ -1496,18 +1834,18 @@ async function drawSpBody() {
         <div class="list-num">${i + 1}</div>
         <div class="list-mid"><div class="list-t">${esc(b.ten)}</div><div class="list-s">${esc(b.nghe_si)}</div></div>
         <div class="list-dur">${b.tong ? fmtTime(b.tong) : ""}</div>
-        <button class="list-btn" data-fa="lib" title="Lưu vào Thư viện">💾</button>
-        <button class="list-btn" data-fa="q" title="Thêm hàng đợi">＋</button>
+        <button class="list-btn" data-fa="lib" title="Lưu vào Thư viện">${IC.lib(false)}</button>
+        <button class="list-btn" data-fa="q" title="Thêm hàng đợi">${IC.plus}</button>
       </div>`).join("");
       if ($("flP1")) $("flP1").onclick = () => playFreeTrack(ds[0].ten, ds[0].nghe_si, "ngay");
-      $("flSaveSp").onclick = () => spCmd("free_save", {item: f}).then(() => toast("Đã lưu vào Thư viện Spotify đã lưu!"));
+      $("flSaveSp").onclick = () => runBtnFx($("flSaveSp"), () => spCmd("free_save", {item: f}).then(() => toast("Đã lưu vào Thư viện Spotify đã lưu!")));
       $("flSaveLib").onclick = () => openSaveToLibraryModal(f.ten, ds, true);
       el.onclick = e => {
         const r = e.target.closest("[data-fi]"); if (!r) return;
         const b = ds[+r.dataset.fi]; if (!b) return;
         const act = e.target.closest("[data-fa]");
-        if (act && act.dataset.fa === "lib") { e.stopPropagation(); return openSaveToLibraryModal(b.ten, [b], true); }
-        if (act && act.dataset.fa === "q") { e.stopPropagation(); return playFreeTrack(b.ten, b.nghe_si, "cuoi"); }
+        if (act && act.dataset.fa === "lib") { e.stopPropagation(); pulseFx(act, "fx-pop"); return openSaveToLibraryModal(b.ten, [b], true); }
+        if (act && act.dataset.fa === "q") { e.stopPropagation(); return runBtnFx(act, () => playFreeTrack(b.ten, b.nghe_si, "cuoi")); }
         playFreeTrack(b.ten, b.nghe_si, "ngay");
       };
       return;
@@ -1516,9 +1854,9 @@ async function drawSpBody() {
     el.innerHTML = (tracks.length ? `<div class="sec-head" style="margin-top:4px"><h2>Bài hát</h2></div>` + tracks.map((t, i) => `<div class="list-item" data-st="${i}">
       <div class="list-thumb" style="${t.bia ? `background-image:url('${esc(t.bia)}')` : ""}"></div>
       <div class="list-mid"><div class="list-t">${esc(t.ten)}</div><div class="list-s">${esc(t.nghe_si)}</div></div>
-      <button class="list-btn" data-sa="pl" title="Thêm vào Playlist Spotify">💾</button>
-      <button class="list-btn" data-sa="q" title="Thêm vào hàng đợi Spotify">＋</button>
-      <button class="list-btn" data-sa="like" title="Lưu Yêu thích Spotify">♥</button>
+      <button class="list-btn" data-sa="pl" title="Thêm vào Playlist Spotify">${IC.lib(false)}</button>
+      <button class="list-btn" data-sa="q" title="Thêm vào hàng đợi Spotify">${IC.plus}</button>
+      <button class="list-btn" data-sa="like" title="Lưu Yêu thích Spotify">${IC.heart(false)}</button>
     </div>`).join("") : "") +
       (pls.length ? `<div class="sec-head"><h2>Playlist</h2></div><div class="grid">` + pls.map(p => `<div class="tile" data-play="${esc(p.uri)}"><div class="tile-art" style="${p.bia ? `background-image:url('${esc(p.bia)}')` : ""}"></div><div class="tile-body"><div class="tile-t">${esc(p.ten)}</div><div class="tile-s">${p.so_bai} bài</div></div></div>`).join("") + `</div>` : "");
     if (!tracks.length && !pls.length) el.innerHTML = '<div class="empty">Không thấy kết quả.</div>';
@@ -1527,9 +1865,9 @@ async function drawSpBody() {
       if (tr) {
         const t = tracks[+tr.dataset.st];
         const sa = e.target.closest("[data-sa]");
-        if (sa && sa.dataset.sa === "q") { e.stopPropagation(); return spCmd("add_to_queue", {uri: t.uri}).then(() => toast("Đã thêm vào hàng đợi Spotify")); }
-        if (sa && sa.dataset.sa === "like") { e.stopPropagation(); return spCmd("liked", {uris: [t.uri], liked: true}).then(() => { sa.classList.add("liked"); toast("Đã lưu vào Yêu thích Spotify!"); }); }
-        if (sa && sa.dataset.sa === "pl") { e.stopPropagation(); return openAddSpPlaylistModal(t.uri, t.ten); }
+        if (sa && sa.dataset.sa === "q") { e.stopPropagation(); return runBtnFx(sa, () => spCmd("add_to_queue", {uri: t.uri}).then(() => toast("Đã thêm vào hàng đợi Spotify"))); }
+        if (sa && sa.dataset.sa === "like") { e.stopPropagation(); return spCmd("liked", {uris: [t.uri], liked: true}).then(() => { sa.classList.add("liked"); sa.innerHTML = IC.heart(true); pulseFx(sa, "fx-pop"); toast("Đã lưu vào Yêu thích Spotify!"); }); }
+        if (sa && sa.dataset.sa === "pl") { e.stopPropagation(); pulseFx(sa, "fx-pop"); return openAddSpPlaylistModal(t.uri, t.ten); }
         toast("Đang phát trên Spotify…"); return spCmd("play", {uri: t.uri});
       }
       const p = e.target.closest("[data-play]");
@@ -1574,7 +1912,7 @@ async function drawSpBody() {
   }
 
   try {
-    const d = await api("/api/spotify/library?loai=" + encodeURIComponent(spTab) + "&limit=100");
+    const d = await api("/api/spotify/library?loai=" + encodeURIComponent(spTab) + "&limit=500");
     if (d.chua_dang_nhap) { spTab = "connect"; return drawSpBody(); }
     if (spTab === "liked") {
       const ds = d.tracks || [];
@@ -1592,13 +1930,221 @@ async function drawSpBody() {
 }
 
 /* ===== TAB 5: DEVICE & AUDIOPHILE DASHBOARD ===== */
+async function openHardwareModal() {
+  openModal(`<div class="dialog-h"><h3>Cài đặt phần cứng & Giảm nhiễu</h3><button class="icon-btn m-close">✕</button></div><div class="empty">Đang đọc cấu hình phần cứng…</div>`);
+  let d;
+  try { d = await api("/api/phan-cung"); } catch (e) {
+    openModal(`<div class="dialog-h"><h3>Cài đặt phần cứng</h3><button class="icon-btn m-close">✕</button></div><div class="empty err">${esc(e.message)}</div>`);
+    return;
+  }
+  const c = d.cai_dat || {}, s = d.dang_chay || {}, wf = d.wifi_hien_tai || {};
+  const badge = (on, txt) => `<span style="font:600 11.5px var(--mono);color:${on ? "var(--green)" : "var(--muted)"}">${on ? (txt || "ĐANG CHẠY") : "ĐÃ TẮT"}</span>`;
+  const rowSw = (id, title, sub, checked, liveOn, liveTxt) => `
+    <label style="display:flex;align-items:flex-start;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid var(--border);cursor:pointer">
+      <div style="flex:1;min-width:0">
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><b style="font-size:14px">${title}</b>${badge(liveOn, liveTxt)}</div>
+        <div style="font-size:12.5px;color:var(--muted);margin-top:3px;line-height:1.4">${sub}</div>
+      </div>
+      <input type="checkbox" id="${id}" ${checked ? "checked" : ""} style="width:20px;height:20px;margin-top:2px;accent-color:var(--accent);flex:none">
+    </label>`;
+  const wifiList = (d.wifi_luu || []).length
+    ? (d.wifi_luu || []).map(w => `<div class="row-item" style="padding:7px 0">
+        <span style="font-size:13.5px"><b>${esc(w.ssid)}</b>${w.dang_ket_noi ? ' <span style="color:var(--green);font-size:12px">· đang nối</span>' : ""}</span>
+        <button class="btn sm danger" data-wx="${esc(w.ten)}">Xoá</button>
+      </div>`).join("")
+    : `<div style="font-size:12.5px;color:var(--muted);margin:4px 0 8px">Chưa lưu mạng Wi-Fi nào. Bạn có thể lưu sẵn tên & mật khẩu Wi-Fi trước khi bật.</div>`;
+
+  openModal(`<div class="dialog-h"><h3>Cài đặt phần cứng</h3><button class="icon-btn m-close">✕</button></div>
+    <div style="padding:10px 12px;border-radius:12px;border:1px solid var(--border);background:var(--bg2);margin-bottom:10px;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap">
+      <div style="font-size:13px">${d.audiophile_toi_da ? '<b style="color:var(--green)">✦ Chế độ Audiophile Tối đa</b><br><span style="color:var(--muted);font-size:12px">Đã tắt toàn bộ Wi-Fi, BT, 3.5mm và LED</span>' : '<b>Đang bật thành phần mở rộng</b><br><span style="color:var(--muted);font-size:12px">Lưu vào /boot/firmware/config.txt</span>'}</div>
+      ${d.audiophile_toi_da ? "" : '<button class="btn sm primary" id="hwMax">✦ Tắt hết (Audiophile)</button>'}
+    </div>
+    ${d.can_reboot ? `<div style="padding:10px 12px;border-radius:12px;border:1px solid var(--accent);background:color-mix(in srgb,var(--accent) 14%,transparent);margin-bottom:10px;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap">
+      <span style="font-size:13px">⚠ Đã lưu thay đổi — cần <b>Khởi động lại Pi</b> để áp dụng.</span>
+      <button class="btn sm primary" id="hwReboot">Khởi động lại ngay</button>
+    </div>` : ""}
+    ${rowSw("hwWifi", "Wi-Fi nội bộ", "Tắt khi cắm dây LAN để giảm nhiễu RF; bật khi đặt Pi nơi không có dây mạng.", !!c.wifi, !!s.wifi, wf.ssid ? ("NỐI " + wf.ssid + (wf.ip ? " · " + wf.ip : "")) : "ĐANG BẬT")}
+    ${rowSw("hwBt", "Bluetooth nội bộ", "Bật chip phần cứng cho remote/bàn phím BT (nghe nhạc không dây nên dùng AirPlay / Spotify).", !!c.bt, !!s.bt)}
+    ${rowSw("hwAudio", "Jack Audio 3.5mm nội bộ", "Bật để test nhanh bằng tai nghe khi không có DAC USB (không làm lệch DAC USB).", !!c.audio35, !!s.audio35)}
+    ${rowSw("hwLed", "Đèn LED trên Pi (ACT / PWR / LAN)", "Tắt để giảm nhiễu và đỡ chói khi nghe tối; bật khi cần kiểm tra nguồn & cổng mạng.", !!c.led, !!s.led)}
+    <div style="display:flex;gap:8px;margin:12px 0 16px">
+      <button class="btn primary" id="hwSave" style="flex:1">Lưu cài đặt phần cứng</button>
+    </div>
+    <div style="border-top:1px solid var(--border);padding-top:12px">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px">
+        <b style="font-size:14px">Mạng Wi-Fi đã lưu</b>
+        ${d.eth_ip ? `<span style="font:12px var(--mono);color:var(--muted)">LAN: ${esc(d.eth_ip)}</span>` : ""}
+      </div>
+      ${wifiList}
+      <div id="hwScanBox" style="margin:6px 0"></div>
+      <div style="display:flex;flex-direction:column;gap:8px;margin-top:8px">
+        <input class="inp" id="hwSsid" placeholder="Tên Wi-Fi (SSID)" autocapitalize="off" autocorrect="off" spellcheck="false">
+        <input class="inp" id="hwPsk" type="password" autocomplete="new-password" placeholder="Mật khẩu Wi-Fi (để trống nếu không mật khẩu)">
+        <div style="display:flex;gap:8px">
+          ${s.wifi ? '<button class="btn sm" id="hwScan">Quét Wi-Fi</button>' : ""}
+          <button class="btn sm primary" id="hwWfSave" style="flex:1">Lưu mạng Wi-Fi</button>
+        </div>
+      </div>
+    </div>`);
+
+  const saveHw = async v => {
+    try {
+      await api("/api/cmd", {a: "phan_cung_luu", ...v});
+      toast("Đã lưu cài đặt phần cứng! Khởi động lại Pi để áp dụng.", 4500);
+      openHardwareModal();
+      if (curTab === "dev") renderDev();
+    } catch (e) { toast("Lỗi: " + e.message, 5000); }
+  };
+  $("hwSave").onclick = () => saveHw({wifi: $("hwWifi").checked, bt: $("hwBt").checked, audio35: $("hwAudio").checked, led: $("hwLed").checked});
+  if ($("hwMax")) $("hwMax").onclick = () => saveHw({wifi: false, bt: false, audio35: false, led: false});
+  if ($("hwReboot")) $("hwReboot").onclick = () => confirmBox("Khởi động lại Raspberry Pi để áp dụng cài đặt phần cứng?", "Khởi động lại", () => cmd("khoi_dong_lai_may").then(() => toast("Đang khởi động lại Pi (~1 phút)…", 5000)), true);
+  $("dialog").querySelectorAll("[data-wx]").forEach(b => b.onclick = () => confirmBox(`Xoá hồ sơ Wi-Fi "${b.dataset.wx}"?`, "Xoá", async () => {
+    try {
+      await api("/api/cmd", {a: "wifi_xoa", ten: b.dataset.wx});
+      toast("Đã xoá hồ sơ Wi-Fi.");
+      openHardwareModal();
+    } catch (e) { toast("Lỗi: " + e.message, 5000); }
+  }, true));
+  if ($("hwScan")) $("hwScan").onclick = async () => {
+    $("hwScanBox").innerHTML = '<div style="font-size:12.5px;color:var(--muted)">Đang quét Wi-Fi quanh đây…</div>';
+    try {
+      const r = await api("/api/phan-cung/wifi-quet");
+      const ds = r.ds || [];
+      $("hwScanBox").innerHTML = ds.length ? `<div style="display:flex;flex-wrap:wrap;gap:6px">` + ds.map(w => `<button class="btn sm" data-pick="${esc(w.ssid)}">${esc(w.ssid)} (${w.tin_hieu}%)${w.bao_mat ? " 🔒" : ""}</button>`).join("") + `</div>` : '<div style="font-size:12.5px;color:var(--muted)">Không thấy mạng Wi-Fi nào.</div>';
+      $("hwScanBox").querySelectorAll("[data-pick]").forEach(x => x.onclick = () => { $("hwSsid").value = x.dataset.pick; $("hwPsk").focus(); });
+    } catch (e) { $("hwScanBox").innerHTML = `<div style="font-size:12.5px;color:var(--err)">${esc(e.message)}</div>`; }
+  };
+  $("hwWfSave").onclick = async () => {
+    const ssid = $("hwSsid").value.trim(), mat_khau = $("hwPsk").value;
+    if (!ssid) return toast("Nhập tên Wi-Fi (SSID).");
+    try {
+      const k = await api("/api/cmd", {a: "wifi_luu", ssid, mat_khau});
+      toast(k.da_ket_noi ? "Đã kết nối Wi-Fi: " + ssid : "Đã lưu sẵn Wi-Fi: " + ssid, 4500);
+      openHardwareModal();
+    } catch (e) { toast("Lỗi: " + e.message, 5000); }
+  };
+}
+
+async function openDacModal() {
+  openModal(`<div class="dialog-h"><h3>Cài đặt DAC USB</h3><button class="icon-btn m-close">✕</button></div><div class="empty">Đang đọc thông số DAC…</div>`);
+  let d;
+  try { d = await api("/api/dac"); } catch (e) {
+    openModal(`<div class="dialog-h"><h3>Cài đặt DAC USB</h3><button class="icon-btn m-close">✕</button></div><div class="empty err">${esc(e.message)}</div>`);
+    return;
+  }
+  if (!d.co || !d.usb) {
+    openModal(`<div class="dialog-h"><h3>Cài đặt DAC USB</h3><button class="icon-btn m-close">✕</button></div><div class="empty">${d.co ? "DAC hiện tại không nối qua cổng USB." : "Chưa thấy DAC USB. Bật DAC và cắm dây USB vào Pi rồi mở lại."}</div>`);
+    return;
+  }
+  const kHz = r => (r / 1000).toLocaleString("vi-VN") + " kHz";
+  const rates = Array.isArray(d.tan_so) ? d.tan_so : [];
+  const fmts = Array.isArray(d.dinh_dang) ? d.dinh_dang : [];
+  openModal(`<div class="dialog-h"><h3>Cài đặt DAC USB</h3><button class="icon-btn m-close">✕</button></div>
+    <div class="row-item"><span>Tên DAC</span><b style="font-size:13px;text-align:right">${esc(d.ten || "DAC USB")}</b></div>
+    <div class="row-item"><span>Mã USB</span><span style="font:12.5px var(--mono)">${esc(d.ma || "—")}</span></div>
+    <div class="row-item"><span>Tần số hỗ trợ</span><span style="font:12px var(--mono);text-align:right">${esc(rates.map(kHz).join(", ") || "—")}</span></div>
+    <div class="row-item"><span>Định dạng</span><span style="font:12px var(--mono);text-align:right">${esc(fmts.join(", ") || "—")}</span></div>
+    <div class="row-item"><span>Đang ra DAC</span><span style="font:12.5px var(--mono)">${esc(d.dau_ra || "(đang dừng)")}</span></div>
+    <div class="row-item"><span>Âm lượng phần cứng DAC</span><span style="font:12.5px var(--mono)">${d.am_luong_db === null || d.am_luong_db === undefined ? "Không có" : (d.am_luong_db + " dB")}</span></div>
+    <label style="display:flex;align-items:center;gap:10px;padding:12px 0;cursor:pointer">
+      <input type="checkbox" id="dmDsd" ${d.dsd ? "checked" : ""} style="width:20px;height:20px;accent-color:var(--accent)">
+      <span style="font-size:13.5px"><b>Phát DSD qua DoP</b><br><small style="color:var(--muted)">Chỉ bật khi DAC hỗ trợ DoP (DAC PCM thuần như AD1865 NOS nên tắt)</small></span>
+    </label>
+    <div style="margin-bottom:10px">
+      <div style="font-size:12.5px;color:var(--muted);margin-bottom:5px">Tần số lấy mẫu tối đa</div>
+      <select class="inp" id="dmMax" style="width:100%">
+        <option value="0">Theo DAC khai báo</option>
+        ${rates.map(r => `<option value="${r}" ${r === d.toi_da ? "selected" : ""}>${kHz(r)}</option>`).join("")}
+      </select>
+    </div>
+    <p style="font-size:12px;color:var(--muted);margin:0 0 12px;line-height:1.45">Bài vượt quá mức trần sẽ được hạ tần số bằng SoXR, các bài khác giữ nguyên bit-perfect. Khi lưu nhạc sẽ ngắt ~5 giây.</p>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+      ${d.am_luong_db !== null && d.am_luong_db !== undefined && d.am_luong_db !== 0 ? '<button class="btn sm" id="dm0db">Đưa DAC về 0 dB</button>' : ""}
+      <button class="btn primary" id="dmSave" style="flex:1">Lưu cài đặt DAC</button>
+    </div>`);
+  $("dmSave").onclick = () => {
+    const v = {dsd: $("dmDsd").checked, toi_da: +$("dmMax").value};
+    const doSave = async () => {
+      try { await api("/api/cmd", {a: "dac_cai", ...v}); closeModal(); toast("Đã lưu cài đặt DAC USB!", 3500); renderDev(); }
+      catch (e) { toast("Lỗi: " + e.message, 5000); }
+    };
+    v.dsd && !d.dsd ? confirmBox("Bật DSD qua DoP? Nếu DAC không nhận DoP có thể phát ra tiếng ồn lớn — hãy hạ nhỏ ampli trước!", "Đã hạ ampli, bật DSD", doSave, true) : doSave();
+  };
+  if ($("dm0db")) $("dm0db").onclick = () => confirmBox(`Đưa âm lượng phần cứng DAC về 0 dB? Tiếng sẽ to hơn ${Math.abs(d.am_luong_db).toFixed(0)} dB — hãy hạ nhỏ ampli trước!`, "Đã hạ ampli, đưa về 0 dB", async () => {
+    try { await api("/api/cmd", {a: "dac_0db", xac_nhan: "da-ha-ampli"}); toast("Âm lượng trong DAC đã về 0 dB!", 4000); openDacModal(); }
+    catch (e) { toast("Lỗi: " + e.message, 5000); }
+  }, true);
+}
+
+async function openNasModal() {
+  openModal(`<div class="dialog-h"><h3>Cài đặt nguồn nhạc NAS</h3><button class="icon-btn m-close">✕</button></div><div class="empty">Đang đọc cấu hình NAS…</div>`);
+  let c = {};
+  try { c = await api("/api/nas"); } catch (e) {}
+  const co = !!c.may_chu;
+  openModal(`<div class="dialog-h"><h3>Cài đặt nguồn nhạc NAS</h3><button class="icon-btn m-close">✕</button></div>
+    <p style="font-size:12.5px;color:var(--muted);margin:0 0 10px">Pi chỉ đọc nhạc từ NAS (read-only), không ghi hay sửa dữ liệu trên NAS của bạn.</p>
+    <div style="display:flex;gap:14px;margin-bottom:10px">
+      <label style="display:inline-flex;align-items:center;gap:6px;font-size:13.5px;cursor:pointer"><input type="radio" name="nmKieu" value="smb" ${c.kieu !== "nfs" ? "checked" : ""}> SMB (thường dùng)</label>
+      <label style="display:inline-flex;align-items:center;gap:6px;font-size:13.5px;cursor:pointer"><input type="radio" name="nmKieu" value="nfs" ${c.kieu === "nfs" ? "checked" : ""}> NFS</label>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:8px">
+      <input class="inp" id="nmMay" placeholder="Địa chỉ IP hoặc tên NAS (vd: 192.168.1.10)" value="${esc(c.may_chu || "")}" autocapitalize="off" autocorrect="off" spellcheck="false">
+      <textarea class="inp" id="nmThu" rows="${Math.max(2, (c.thu_muc || []).length)}" style="height:auto;padding:10px 12px" placeholder="Tên thư mục chia sẻ (mỗi dòng 1 thư mục, vd: Music)" autocapitalize="off" spellcheck="false">${esc((c.thu_muc || []).join("\n"))}</textarea>
+      <div id="nmSmb" style="display:flex;flex-direction:column;gap:8px">
+        <input class="inp" id="nmTk" placeholder="Tài khoản NAS (để trống nếu vào khách)" value="${esc(c.tai_khoan || "")}" autocomplete="off" autocapitalize="off" spellcheck="false">
+        <input class="inp" id="nmMk" type="password" autocomplete="new-password" placeholder="${c.co_mat_khau ? "Để trống để giữ mật khẩu đã lưu" : "Mật khẩu NAS"}">
+        <label style="display:flex;align-items:center;gap:8px;font-size:13px;cursor:pointer"><input type="checkbox" id="nmS1" ${c.smb1 ? "checked" : ""} style="width:18px;height:18px;accent-color:var(--accent)"> Cho phép SMB 1.0 (chỉ NAS đời rất cũ)</label>
+      </div>
+    </div>
+    <div id="nmKq" style="min-height:20px;font-size:13px;margin:8px 0"></div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:6px">
+      ${co ? '<button class="btn sm danger" id="nmDel">Xoá NAS</button>' : ""}
+      <button class="btn sm" id="nmTest" style="flex:1">Kiểm tra kết nối</button>
+      <button class="btn sm primary" id="nmSave" disabled style="flex:1;opacity:.45">Lưu NAS</button>
+    </div>`);
+  const kieu = () => $("dialog").querySelector('input[name="nmKieu"]:checked').value;
+  const gt = () => ({kieu: kieu(), may_chu: $("nmMay").value.trim(), thu_muc: $("nmThu").value.split("\n").map(x => x.trim()).filter(Boolean), tai_khoan: $("nmTk").value.trim(), mat_khau: $("nmMk").value, giu_mat_khau: !!c.co_mat_khau && !$("nmMk").value, smb1: $("nmS1").checked});
+  const toggleSmb = () => { $("nmSmb").style.display = kieu() === "nfs" ? "none" : "flex"; };
+  let testedJson = "";
+  const setSave = ok => { $("nmSave").disabled = !ok; $("nmSave").style.opacity = ok ? "1" : "0.45"; };
+  $("dialog").querySelectorAll("input,textarea").forEach(x => x.oninput = x.onchange = () => { toggleSmb(); if (JSON.stringify(gt()) !== testedJson) { setSave(false); $("nmKq").textContent = ""; } });
+  toggleSmb();
+  $("nmTest").onclick = async () => {
+    const v = gt(); if (!v.may_chu || !v.thu_muc.length) { $("nmKq").style.color = "var(--red)"; $("nmKq").textContent = "Nhập địa chỉ NAS và ít nhất 1 thư mục chia sẻ."; return; }
+    $("nmKq").style.color = "var(--muted)"; $("nmKq").textContent = "Đang kiểm tra kết nối NAS…";
+    try {
+      const k = await runBtnFx($("nmTest"), () => api("/api/cmd", {a: "nas_kiem", ...v}), {doneFlash: false});
+      testedJson = JSON.stringify(v); setSave(true);
+      $("nmKq").style.color = "var(--green)";
+      $("nmKq").textContent = `✓ Kết nối thành công${k.phien_ban && k.phien_ban !== "NFS" ? " (SMB " + k.phien_ban + ")" : ""}${k.so_tep ? ` · Thấy ${k.con_nua ? "hơn " : ""}${(+k.so_tep).toLocaleString("vi-VN")} tệp nhạc` : " · Sẵn sàng lưu"}.`;
+    } catch (e) { setSave(false); $("nmKq").style.color = "var(--red)"; $("nmKq").textContent = e.message; }
+  };
+  $("nmSave").onclick = async () => {
+    const v = gt();
+    try {
+      await runBtnFx($("nmSave"), () => api("/api/cmd", {a: "nas_luu", ...v}));
+      closeModal(); toast("Đã lưu NAS · Máy đang quét thư viện nhạc!", 4500); poll(); renderDev();
+    } catch (e) { $("nmKq").style.color = "var(--red)"; $("nmKq").textContent = e.message; }
+  };
+  if ($("nmDel")) $("nmDel").onclick = () => confirmBox("Ngắt và xoá cấu hình NAS khỏi Pi? Dữ liệu trên NAS không bị ảnh hưởng.", "Xoá NAS", async () => {
+    try { await api("/api/cmd", {a: "nas_xoa"}); closeModal(); toast("Đã xoá cấu hình NAS."); poll(); renderDev(); }
+    catch (e) { toast("Lỗi: " + e.message, 5000); }
+  }, true);
+}
+
 async function renderDev() {
   $("view").innerHTML = '<div class="empty">Đang đọc trạng thái thiết bị…</div>';
-  let sys = {}, dac = {};
-  try { [sys, dac] = await Promise.all([api("/api/he-thong"), api("/api/dac")]); } catch (e) {}
+  let sys = {}, dac = {}, hw = null;
+  try { [sys, dac, hw] = await Promise.all([api("/api/he-thong"), api("/api/dac"), api("/api/phan-cung").catch(() => null)]); } catch (e) {}
   const findVal = (arr, key) => (arr || []).find(x => x[0] === key)?.[1] || "—";
   const st = document.documentElement.dataset.style || "roon";
   const svcs = (sys.dich_vu || []).map(([k, v]) => `<div class="row-item"><span>${esc(k)}</span><span style="font:600 12.5px var(--mono);color:${v === "active" ? "var(--green)" : "var(--muted)"}">${v === "active" ? "ĐANG CHẠY" : esc(v)}</span></div>`).join("");
+  const hwC = (hw && hw.cai_dat) || {}, hwS = (hw && hw.dang_chay) || {};
+  const hwSt = (k, label) => {
+    const on = !!hwS[k], saved = !!hwC[k];
+    const diff = on !== saved;
+    return `<div class="row-item"><span>${label}</span><span style="font:600 12px var(--mono);color:${diff ? "var(--accent)" : on ? "var(--green)" : "var(--muted)"}">${on ? "BẬT" : "TẮT"}${diff ? (saved ? " → BẬT*" : " → TẮT*") : ""}</span></div>`;
+  };
 
   $("view").innerHTML = `
     <div class="stat-grid">
@@ -1616,9 +2162,18 @@ async function renderDev() {
       </div>
       <div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap">
         <button class="btn sm" id="dVol">🔊 Bảng âm lượng</button>
+        <button class="btn sm ${volLocked ? "primary" : ""}" id="dVolLock">${volLocked ? "🔒 Đang khóa 100% Bit-Perfect" : "🔓 Khóa 100% Bit-Perfect"}</button>
         <button class="btn sm" id="dSleep">⏱ Hẹn giờ ngủ</button>
         <button class="btn sm" id="dConn">📡 Đổi máy Pi</button>
         ${PI_BASE ? `<a class="btn sm" href="${esc(PI_BASE)}/" target="_blank" rel="noopener">Giao diện gốc ↗</a>` : ""}
+      </div>
+    </div>
+
+    <div class="card" style="margin-bottom:12px">
+      <div class="sec-head" style="margin-top:0"><h2>Cài đặt phần cứng & Giảm nhiễu</h2>${hw ? `<span style="font:600 11.5px var(--mono);color:${hw.can_reboot ? "var(--accent)" : hw.audiophile_toi_da ? "var(--green)" : "var(--muted)"}">${hw.can_reboot ? "⚠ CẦN KHỞI ĐỘNG LẠI" : hw.audiophile_toi_da ? "✦ AUDIOPHILE TỐI ĐA" : "LINH HOẠT"}</span>` : ""}</div>
+      ${hw ? (hwSt("wifi", "Wi-Fi nội bộ") + hwSt("bt", "Bluetooth nội bộ") + hwSt("audio35", "Jack Audio 3.5mm") + hwSt("led", "Đèn LED trên Pi")) : '<div style="font-size:13px;color:var(--muted)">Bấm nút bên dưới để đọc cấu hình phần cứng.</div>'}
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">
+        <button class="btn sm primary" id="dHw">⚙ Cài đặt phần cứng (Wi-Fi · BT · 3.5mm · LED)</button>
       </div>
     </div>
 
@@ -1629,6 +2184,8 @@ async function renderDev() {
       ${sys.tunnel_url ? `<div class="row-item"><span>Link HTTPS (Vercel)</span><button class="btn sm" id="dCopyHttps" style="max-width:65%;overflow:hidden;text-overflow:ellipsis;font:11.5px var(--mono)">${esc(sys.tunnel_url)}</button></div>` : ""}
       <div class="row-item"><span>Vùng dữ liệu</span><span style="font:12.5px var(--mono)">${esc(findVal(sys.may, "Vùng dữ liệu (thư viện, bìa) còn trống"))}</span></div>
       <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">
+        <button class="btn sm primary" id="dDac">🎛 Cài đặt DAC USB</button>
+        <button class="btn sm primary" id="dNas">🗄 Cài đặt NAS</button>
         <button class="btn sm" id="dScan">Quét thư mục mới</button>
         <button class="btn sm" id="dMpd">Khởi động lại MPD</button>
         <button class="btn sm danger" id="dReboot">Khởi động lại Pi</button>
@@ -1644,6 +2201,10 @@ async function renderDev() {
   $("dRoon").onclick = () => { document.documentElement.dataset.style = "roon"; try { localStorage.setItem("an_style", "roon"); } catch (e) {} applyStyleUI(); renderDev(); };
   $("dHifi").onclick = () => { document.documentElement.dataset.style = "hifi"; try { localStorage.setItem("an_style", "hifi"); } catch (e) {} applyStyleUI(); renderDev(); };
   $("dVol").onclick = openVolumeModal;
+  $("dVolLock").onclick = () => toggleVolLock();
+  $("dHw").onclick = openHardwareModal;
+  $("dDac").onclick = openDacModal;
+  $("dNas").onclick = openNasModal;
   if ($("dCopyHttps")) $("dCopyHttps").onclick = () => { navigator.clipboard && navigator.clipboard.writeText(sys.tunnel_url).then(() => toast("Đã sao chép link HTTPS!")).catch(() => toast(sys.tunnel_url, 5000)); };
   if ($("dConn")) $("dConn").onclick = openConnectModal;
   $("dSleep").onclick = () => {
@@ -1655,7 +2216,7 @@ async function renderDev() {
       closeModal(); cmd("hen_gio", {phut: +b.dataset.sl}).then(() => toast(+b.dataset.sl ? "Sẽ tắt sau " + b.dataset.sl + " phút" : "Đã hủy hẹn giờ"));
     });
   };
-  $("dScan").onclick = () => cmd("quet_tat_ca").then(() => toast("Đang quét thư viện…"));
+  $("dScan").onclick = () => runBtnFx($("dScan"), () => cmd("quet_tat_ca").then(() => toast("Đang quét thư viện…")));
   $("dMpd").onclick = () => confirmBox("Khởi động lại MPD?", "Khởi động lại", () => cmd("khoi_dong_lai_mpd").then(() => toast("Đang khởi động lại MPD…")), true);
   $("dReboot").onclick = () => confirmBox("Khởi động lại Raspberry Pi?", "Khởi động lại", () => cmd("khoi_dong_lai_may").then(() => toast("Đang khởi động lại Pi…")), true);
   $("dOff").onclick = () => confirmBox("Tắt Raspberry Pi?", "Tắt máy", () => cmd("tat_may").then(() => toast("Đang tắt máy…")), true);
@@ -1664,7 +2225,11 @@ async function renderDev() {
 /* ===== NAVIGATION & POLLING ===== */
 function switchTab(t) {
   curTab = t;
-  document.querySelectorAll("#tabbar button").forEach(b => b.classList.toggle("on", b.dataset.t === t));
+  document.querySelectorAll("#tabbar button").forEach(b => {
+    const on = b.dataset.t === t;
+    b.classList.toggle("on", on);
+    if (on) pulseFx(b.querySelector("svg"), "fx-pop");
+  });
   window.scrollTo(0, 0);
   if (t === "home") renderHome();
   else if (t === "lib") renderLib();
