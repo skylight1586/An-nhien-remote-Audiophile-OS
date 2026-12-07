@@ -1,8 +1,13 @@
 # An Nhiên Audio · Mobile Web App PWA (Gói triển khai Vercel)
 
-Ứng dụng điều khiển máy phát nhạc **Raspberry Pi Audiophile OS (`rtpi`)** trên điện thoại & máy tính bảng với 2 phong cách giao diện chuyển đổi 1 chạm:
+Ứng dụng điều khiển máy phát nhạc **Raspberry Pi Audiophile OS (`rtpi` / `Pi4DAT`)** trên điện thoại & máy tính bảng với 2 phong cách giao diện chuyển đổi 1 chạm:
 - **✦ Roon / Apple Music**: Tối giản sang trọng, Sáng/Tối, nền ambient theo bìa album, Signal Path audiophile.
 - **◉ Hi-Fi Cổ Điển · VU Meter**: Tông đen-đồng vàng champagne kèm **đồng hồ kim Analog VU đôi (Trái/Phải 60fps)**.
+
+### Tính năng nổi bật
+- **An Nhiên Connect (Wi-Fi/LAN, không cần Bluetooth)**: chuyển phát trực tiếp giữa **Pi4DAT DAC USB**, **Google Cast** (Google Home/Nest, Pioneer HM86, Android/LG TV), **Smart TV / Loa DLNA** và **Web Receiver (`/receiver`)** cho PC/Mac/iPad.
+- **Thư viện, Hàng đợi & Danh sách đã lưu**: mở xem & chọn phát từng bài, lọc nhanh không dấu tiếng Việt, phát kế tiếp, sắp xếp thứ tự, lưu hàng đợi thành playlist và đổi tên playlist.
+- **Điều khiển cảm ứng & Audiophile**: vuốt ngang chuyển bài, vuốt xuống thu gọn, tua nhanh `±10s`, **Khóa âm lượng 100% Bit-Perfect**, cài đặt **DAC USB**, **NAS** và **Cài đặt phần cứng & Giảm nhiễu (Wi-Fi · BT · 3.5mm · LED)** ngay trong app.
 
 ---
 

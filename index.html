@@ -453,6 +453,25 @@ main { max-width: 920px; margin: 0 auto; padding: 14px 16px 20px; }
 .eq-bars i:nth-child(2) { animation-delay: 0.18s; animation-duration: 0.62s; }
 .eq-bars i:nth-child(3) { animation-delay: 0.34s; animation-duration: 0.86s; }
 .eq-bars.paused i { animation: none; transform: scaleY(0.32); opacity: 0.65; }
+
+/* An Nhien Connect bar & active badge */
+.connect-bar {
+  display: none; align-items: center; justify-content: space-between; gap: 8px;
+  max-width: 920px; margin: 0 auto; padding: 6px 14px; cursor: pointer;
+  background: linear-gradient(90deg, rgba(48, 209, 88, 0.2), rgba(48, 209, 88, 0.08));
+  border-bottom: 1px solid rgba(48, 209, 88, 0.35); color: var(--green);
+  font-size: 12.5px; font-weight: 600;
+}
+.connect-bar.show { display: flex; }
+.connect-bar span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; display: inline-flex; align-items: center; gap: 6px; }
+.icon-btn.conn-on { color: var(--green); border-color: rgba(48, 209, 88, 0.55); background: rgba(48, 209, 88, 0.14); }
+.conn-dev {
+  display: flex; align-items: center; gap: 12px; padding: 12px; border-radius: 13px;
+  border: 1px solid var(--line); background: var(--card); margin-bottom: 8px; cursor: pointer;
+}
+.conn-dev.on { border-color: var(--green); background: rgba(48, 209, 88, 0.12); }
+.conn-ic { width: 38px; height: 38px; border-radius: 11px; background: var(--bg2); display: flex; align-items: center; justify-content: center; flex: none; font-size: 18px; color: var(--accent); }
+.conn-dev.on .conn-ic { background: rgba(48, 209, 88, 0.18); color: var(--green); }
 </style>
 </head>
 <body>
@@ -467,6 +486,7 @@ main { max-width: 920px; margin: 0 auto; padding: 14px 16px 20px; }
       </div>
     </div>
     <div class="top-actions">
+      <button class="icon-btn" id="btnConnect" title="An Nhiên Connect · Chọn thiết bị phát"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 17H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v3"/><rect x="12" y="11" width="10" height="10" rx="2"/><circle cx="17" cy="16" r="1.5" fill="currentColor"/><path d="M2 12a9 9 0 0 1 7 7M2 16a5 5 0 0 1 3 3"/></svg></button>
       <button class="pill-btn" id="btnStyle" title="Đổi giao diện Roon / Hi-Fi VU">✦ Roon</button>
       <button class="icon-btn" id="btnMode" title="Sáng / Tối"><svg viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 9 9c0-.46-.04-.92-.1-1.36a5.389 5.389 0 0 1-4.4 2.26 5.403 5.403 0 0 1-3.14-9.8c-.44-.06-.9-.1-1.36-.1z"/></svg></button>
     </div>
@@ -477,6 +497,10 @@ main { max-width: 920px; margin: 0 auto; padding: 14px 16px 20px; }
 
 <!-- Persistent Bottom Dock: Mini-Player + Global Volume + 5-Tab Bar -->
 <div class="dock">
+  <div class="connect-bar" id="connectBar">
+    <span><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="12" y="11" width="10" height="10" rx="2"/><path d="M5 17H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v3"/></svg><b id="connectBarName">Connect</b></span>
+    <span style="font-size:11.5px;opacity:.9">Đổi thiết bị ›</span>
+  </div>
   <div class="mini-prog"><i id="miniProg"></i></div>
   <div class="mini">
     <div class="mini-art" id="miniArt">♪</div>
@@ -567,6 +591,11 @@ main { max-width: 920px; margin: 0 auto; padding: 14px 16px 20px; }
         </div>
       </div>
     </div>
+
+    <button class="btn" id="npConnectBtn" style="width:100%;margin-top:12px;justify-content:space-between">
+      <span style="display:inline-flex;align-items:center;gap:8px"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="12" y="11" width="10" height="10" rx="2"/><path d="M5 17H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v3"/></svg><span id="npConnectName">Pi4DAT · DAC USB</span></span>
+      <span style="font-size:12px;color:var(--muted)">Connect ›</span>
+    </button>
   </div>
 </div>
 
@@ -707,6 +736,7 @@ function demoResponse(path, body) {
   if (path === "/api/nas") return {kieu: "smb", may_chu: "", thu_muc: [], tai_khoan: "", co_mat_khau: false, smb1: false};
   if (path === "/api/phan-cung") return {ok: true, cai_dat: {wifi: false, bt: false, audio35: false, led: false}, dang_chay: {wifi: false, bt: false, audio35: false, led: false}, can_reboot: false, audiophile_toi_da: true, wifi_luu: [], wifi_hien_tai: {ssid: "", ip: ""}, eth_ip: "192.168.1.27"};
   if (path === "/api/phan-cung/wifi-quet") return {ok: true, dang_bat: false, ds: []};
+  if (path.startsWith("/api/connect/devices")) return {active: "local", active_name: "Pi4DAT · DAC USB", cast_enabled: true, receiver_url: "http://192.168.1.27/receiver", devices: [{id: "local", type: "local", kind: "dac", name: "Pi4DAT · DAC USB", sub: "Bit-Perfect · Lõi 3 độc quyền", active: true}, {id: "cast:demo-tv", type: "cast", kind: "tv", name: "[LG] webOS TV QNED80ASA (Demo)", sub: "Google Cast · 65QNED80ASA · 192.168.1.2", active: false}, {id: "cast:demo-sp", type: "cast", kind: "speaker", name: "Phòng ngủ (Demo)", sub: "Google Cast · Google Home Mini · 192.168.1.16", active: false}]};
   if (path === "/api/goi-y") return [];
   if (path === "/api/yt/lich-su" || path === "/api/yt/yeu-thich") return {muc: []};
   if (path === "/api/queue") return [{id: 1, vi_tri: 0, ten: "Diễm Xưa (Audiophile Master)", nghe_si: "Khánh Ly", album: "Demo FLAC 96kHz", dai: 318}];
@@ -906,6 +936,23 @@ async function openAddSpPlaylistModal(trackUri, trackName) {
 }
 
 function activePlayer() {
+  const cn = S.connect;
+  if (cn && cn.remote) {
+    const b = cn.bai;
+    const play = cn.state === "play";
+    const dt = play ? (performance.now() - lastPoll) / 1000 : 0;
+    const ytId = b ? ytIdOf(b.file) : "";
+    const art = !b ? "" : (b.art || (ytId ? `https://i.ytimg.com/vi/${ytId}/hqdefault.jpg` : (DEMO_MODE ? "" : piUrl("/thumb?path=" + encodeURIComponent(b.file)))));
+    return {
+      src: "connect", label: cn.name || "Connect", playing: play,
+      title: b ? b.ten : ("Sẵn sàng trên " + (cn.name || "Connect")),
+      sub: b ? [b.nghe_si, b.album].filter(Boolean).join(" · ") : "Chọn bài để phát trực tiếp qua mạng Wi-Fi/LAN",
+      art, elapsed: Math.min(cn.duration || 99999, (cn.elapsed || 0) + dt), duration: cn.duration || 0,
+      format: (b && b.fmt) ? `${b.fmt} · Connect` : "Connect · Wi-Fi/LAN",
+      vol: typeof cn.volume === "number" ? cn.volume : null, volSrc: "connect",
+      random: !!S.random, repeat: !!S.repeat
+    };
+  }
   const d = S.nguon_ds || {}, ap = d.airplay || {}, sp = d.spotify || {};
   if (ap.dang) {
     return {
@@ -991,6 +1038,45 @@ function setVolume(muc, force = false) {
     confirmBox(`Tăng âm lượng từ ${cur}% lên ${muc}%? Tiếng sẽ to hơn nhiều.`, `Tăng lên ${muc}%`, apply, true);
   } else apply();
 }
+
+let hwVolTimer = null;
+window.__anHardwareVol = delta => {
+  const p = activePlayer();
+  if (p.vol === null) { toast("AirPlay: chỉnh âm lượng trên iPhone/Mac", 1800); return true; }
+  if (volLocked) { toast("🔒 Âm lượng đang khóa 100% Bit-Perfect", 2000); return true; }
+  const cur = volPending ?? p.vol;
+  const next = Math.max(0, Math.min(100, Math.round(cur + delta)));
+  if (next > 0) volBeforeMute = next;
+  volPending = next;
+  renderPlayerBars();
+  if ($("mvNum")) { $("mvNum").textContent = next + "%"; if ($("mvRange")) $("mvRange").value = next; }
+  pulseFx($("miniVol"), "fx-pop");
+  toast((next === 0 ? "🔇 Tắt tiếng · 0%" : next === 100 ? "🔊 Âm lượng: 100% · Bit-Perfect" : `🔊 Âm lượng: ${next}%`), 1300);
+  clearTimeout(hwVolTimer);
+  hwVolTimer = setTimeout(() => {
+    const target = volPending;
+    if (target === null) return;
+    cmd("am_luong", {muc: target, nguon: p.volSrc}).then(() => {
+      if (volPending === target) volPending = null;
+      if (p.volSrc === "spotify" && S.nguon_ds && S.nguon_ds.spotify) S.nguon_ds.spotify.am_luong = target;
+      else S.am_luong = target;
+      renderPlayerBars();
+    }).catch(() => { volPending = null; renderPlayerBars(); });
+  }, 85);
+  return true;
+};
+
+window.__anAndroidBack = () => {
+  if ($("modal").classList.contains("open")) { closeModal(); return "handled"; }
+  if ($("npSheet").classList.contains("open")) { $("npSheet").classList.remove("open"); return "handled"; }
+  if (curTab === "lib" && libSeg === "folders" && libPath) {
+    libPath = libPath.includes("/") ? libPath.split("/").slice(0, -1).join("/") : "";
+    loadLibBody(); return "handled";
+  }
+  if (curTab === "lib" && $("plBack")) { loadLibBody(); return "handled"; }
+  if (curTab !== "home") { switchTab("home"); return "handled"; }
+  return "exit";
+};
 
 function openVolumeModal() {
   const p = activePlayer();
@@ -1208,6 +1294,67 @@ function renderPlayerBars() {
     if ($("heroPlay")) $("heroPlay").textContent = p.playing ? "❚❚ Tạm dừng" : "▶ Phát tiếp";
     if ($("vuHomeReadout")) $("vuHomeReadout").textContent = p.format || "DAC USB";
   }
+
+  // Sync An Nhien Connect indicator bar & buttons
+  const cn = S.connect || {};
+  const isRem = !!cn.remote;
+  if ($("btnConnect")) $("btnConnect").classList.toggle("conn-on", isRem);
+  if ($("connectBar")) $("connectBar").classList.toggle("show", isRem);
+  if ($("connectBarName") && isRem) $("connectBarName").textContent = "Đang phát trên: " + (cn.name || "Connect");
+  if ($("npConnectName")) $("npConnectName").textContent = cn.name || ((S.ten_may || "Pi4DAT") + " · DAC USB");
+  if ($("npConnectBtn")) $("npConnectBtn").style.borderColor = isRem ? "var(--green)" : "";
+
+  // Sync currently-playing row highlight & equalizer bars in open lists (zero scroll jump)
+  syncPlayingRows(p);
+}
+
+function syncPlayingRows(p) {
+  const cn = S.connect && S.connect.remote ? S.connect : null;
+  const listActive = (p.src === "mpd" && S.state !== "stop") || (p.src === "connect" && cn && cn.state !== "stop");
+  const isPlay = p.playing;
+  const activeBai = cn ? cn.bai : S.bai;
+  const curId = listActive && activeBai && activeBai.id != null ? String(activeBai.id) : "";
+  const curPos = listActive ? String(cn ? (cn.song ?? "") : (S.song ?? "")) : "";
+  const curFile = listActive && activeBai ? String(activeBai.file || "") : "";
+  const curYt = listActive && activeBai ? ytIdOf(activeBai.file) : "";
+
+  const updateRow = (row, isNow) => {
+    row.classList.toggle("now", isNow);
+    const numEl = row.querySelector(".list-num");
+    if (numEl) {
+      if (isNow) {
+        const eq = numEl.querySelector(".eq-bars");
+        if (eq) eq.classList.toggle("paused", !isPlay);
+        else numEl.innerHTML = IC.eq(isPlay);
+      } else if (row.dataset.num != null && numEl.querySelector(".eq-bars")) {
+        numEl.textContent = row.dataset.num;
+      }
+    }
+    const nextBtn = row.querySelector('[data-qm="ke_tiep"]');
+    if (nextBtn) nextBtn.style.display = isNow ? "none" : "";
+  };
+
+  if ($("qList")) {
+    $("qList").querySelectorAll(".list-item[data-id]").forEach(row => {
+      const isNow = listActive && ((curId && row.dataset.id === curId) || (!curId && curPos !== "" && row.dataset.pos === curPos));
+      updateRow(row, isNow);
+    });
+  }
+  if ($("plList")) {
+    $("plList").querySelectorAll(".list-item[data-uri]").forEach(row => {
+      updateRow(row, !!(curFile && row.dataset.uri === curFile));
+    });
+  }
+  if ($("libBody")) {
+    $("libBody").querySelectorAll(".list-item[data-bi][data-uri]").forEach(row => {
+      updateRow(row, !!(curFile && row.dataset.uri === curFile));
+    });
+  }
+  if ($("ytBody")) {
+    $("ytBody").querySelectorAll(".list-item[data-ytid]").forEach(row => {
+      row.classList.toggle("now", !!(curYt && row.dataset.ytid === curYt));
+    });
+  }
 }
 
 /* Transport Controls */
@@ -1225,15 +1372,71 @@ function doSeek(pct) {
   const p = activePlayer();
   if (!p.duration) return;
   if (p.src === "spotify") return spCmd("seek", {giay: p.duration * pct});
-  if (p.src === "mpd") return cmd("tua", {giay: p.duration * pct});
+  if (p.src === "mpd" || p.src === "connect") return cmd("tua", {giay: p.duration * pct});
 }
 function doSeekDelta(delta) {
   const p = activePlayer();
   if (!p.duration) return toast("Bài hiện tại không hỗ trợ tua");
   const target = Math.max(0, Math.min(Math.max(0, p.duration - 1), p.elapsed + delta));
   if (p.src === "spotify") return spCmd("seek", {giay: target});
-  if (p.src === "mpd") return cmd("tua", {giay: target});
+  if (p.src === "mpd" || p.src === "connect") return cmd("tua", {giay: target});
 }
+
+async function openConnectPickerModal(rescan = true) {
+  openModal(`<div class="dialog-h"><h3>An Nhiên Connect · Chọn thiết bị phát</h3><button class="icon-btn m-close">✕</button></div>
+    <div class="empty">${rescan ? "Đang quét loa Google Cast, Smart TV DLNA & máy tính trong mạng…" : "Đang tải danh sách thiết bị…"}</div>`);
+  let data;
+  try { data = await api("/api/connect/devices" + (rescan ? "?quet=1" : "")); }
+  catch (e) {
+    openModal(`<div class="dialog-h"><h3>An Nhiên Connect</h3><button class="icon-btn m-close">✕</button></div><div class="empty err">${esc(e.message)}</div>`);
+    return;
+  }
+  const devs = data.devices || [];
+  const kindIc = k => k === "dac" ? "🎛" : k === "tv" ? "📺" : k === "speaker" ? "🔊" : k === "tablet" ? "📱" : k === "phone" ? "📱" : "💻";
+  const kindTag = d => d.type === "local" ? "DAC USB · Lõi 3" : d.type === "cast" ? "Google Cast" : d.type === "dlna" ? "Wi-Fi / DLNA" : "Web Receiver";
+  const rxUrl = data.receiver_url || ((PI_BASE || location.origin) + "/receiver");
+  openModal(`<div class="dialog-h"><h3>An Nhiên Connect</h3><span style="display:inline-flex;gap:6px"><button class="btn sm" id="cnScan">🔄 Quét lại</button><button class="icon-btn m-close">✕</button></span></div>
+    <p style="font-size:12.5px;color:var(--muted);margin:0 0 12px;line-height:1.45">Hỗ trợ <b>DAC USB · Google Cast (Nest / Android TV / AVR) · DLNA TV · Máy tính</b> qua mạng Wi-Fi/LAN (không dùng Bluetooth).</p>
+    ${devs.map(d => `<div class="conn-dev${d.active ? " on" : ""}" data-cid="${esc(d.id)}">
+      <div class="conn-ic">${kindIc(d.kind)}</div>
+      <div style="flex:1;min-width:0">
+        <div style="font-weight:700;font-size:14.5px;display:flex;align-items:center;gap:6px;flex-wrap:wrap">
+          <span>${esc(d.name)}</span>
+          ${d.active ? IC.eq(activePlayer().playing) : ""}
+        </div>
+        <div style="font-size:12px;color:var(--muted);margin-top:2px">${esc(d.sub || kindTag(d))}</div>
+      </div>
+      <span style="font:600 11.5px var(--mono);color:${d.active ? "var(--green)" : "var(--muted)"}">${d.active ? "ĐANG CHỌN" : "Chọn"}</span>
+    </div>`).join("")}
+    <div style="margin-top:12px;padding:12px;border-radius:13px;border:1px dashed var(--line);background:var(--bg2)">
+      <div style="font-size:13px;font-weight:700;margin-bottom:4px">💻 Biến Máy tính / iPad thành loa mạng</div>
+      <div style="font-size:12px;color:var(--muted);line-height:1.45;margin-bottom:8px">Mở đường dẫn dưới đây trên bất kỳ PC, Mac, iPad hoặc điện thoại khác để tự xuất hiện trong danh sách trên:</div>
+      <div style="font:12px var(--mono);padding:7px 9px;border-radius:8px;background:var(--card-solid);border:1px solid var(--line);margin-bottom:8px;overflow-wrap:anywhere">${esc(rxUrl)}</div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <button class="btn sm" id="cnCopyRx" style="flex:1">📋 Sao chép link</button>
+        <a class="btn sm primary" href="${esc(rxUrl)}" target="_blank" rel="noopener" style="flex:1">Mở loa mạng ↗</a>
+      </div>
+    </div>`);
+  $("cnScan").onclick = () => { pulseFx($("cnScan"), "fx-spin"); openConnectPickerModal(true); };
+  $("cnCopyRx").onclick = () => {
+    navigator.clipboard && navigator.clipboard.writeText(rxUrl).then(() => toast("Đã sao chép link /receiver!")).catch(() => toast(rxUrl, 5000));
+  };
+  $("dialog").querySelectorAll("[data-cid]").forEach(el => el.onclick = async () => {
+    const id = el.dataset.cid;
+    if (el.classList.contains("on")) { closeModal(); return; }
+    toast("Đang chuyển thiết bị phát…", 5000);
+    try {
+      const r = await api("/api/cmd", {a: "connect_chon", id});
+      closeModal();
+      toast("📡 Đang phát trên: " + (r.name || id), 3500);
+      setTimeout(poll, 350);
+    } catch (e) { toast("Lỗi Connect: " + e.message, 5000); }
+  });
+}
+
+$("btnConnect").onclick = () => openConnectPickerModal(true);
+$("connectBar").onclick = () => openConnectPickerModal(false);
+$("npConnectBtn").onclick = () => openConnectPickerModal(true);
 function doShuffle() {
   const b = $("npShuf");
   b.classList.toggle("on");
@@ -1460,14 +1663,16 @@ async function loadLibBody() {
         const list = kw ? ds.filter(b => normVi([b.ten, b.nghe_si, b.album].join(" ")).includes(kw)) : ds;
         const box = $("qList"); if (!box) return;
         box.innerHTML = list.length ? list.map(b => {
-          const isNow = String(b.vi_tri) === String(S.song);
-          return `<div class="list-item${isNow ? " now" : ""}" data-id="${b.id}">
-            <div class="list-num">${isNow ? IC.eq(S.state === "play") : (+b.vi_tri + 1)}</div>
+          const mpdAct = activePlayer().src === "mpd" && S.state !== "stop";
+          const isNow = mpdAct && ((S.bai && S.bai.id != null && String(b.id) === String(S.bai.id)) || (!(S.bai && S.bai.id != null) && String(b.vi_tri) === String(S.song)));
+          const numTxt = String(+b.vi_tri + 1);
+          return `<div class="list-item${isNow ? " now" : ""}" data-id="${b.id}" data-pos="${b.vi_tri}" data-num="${numTxt}">
+            <div class="list-num">${isNow ? IC.eq(S.state === "play") : numTxt}</div>
             <div class="list-mid"><div class="list-t">${esc(b.ten)}</div><div class="list-s">${esc([b.nghe_si, b.album].filter(Boolean).join(" · "))}</div></div>
             <div class="list-dur">${b.dai ? fmtTime(b.dai) : ""}</div>
             ${qEdit
               ? `<button class="list-btn" data-qm="len" title="Đưa lên">${IC.up}</button><button class="list-btn" data-qm="xuong" title="Đưa xuống">${IC.down}</button>`
-              : (isNow ? "" : `<button class="list-btn" data-qm="ke_tiep" title="Phát kế tiếp">${IC.nextPlay}</button>`)}
+              : `<button class="list-btn" data-qm="ke_tiep" title="Phát kế tiếp" style="${isNow ? "display:none" : ""}">${IC.nextPlay}</button>`}
             <button class="list-btn" data-del="${b.id}" title="Bỏ">${IC.del}</button>
           </div>`;
         }).join("") : `<div class="empty">${ds.length ? "Không khớp bài nào trong hàng đợi." : "Hàng đợi đang trống."}</div>`;
@@ -1509,7 +1714,13 @@ async function loadLibBody() {
           }), {doneFlash: h === "ke_tiep"});
         }
         const row = e.target.closest("[data-id]");
-        if (row) cmd("phat_id", {id: +row.dataset.id});
+        if (row) {
+          if (S.bai) S.bai.id = row.dataset.id;
+          S.song = row.dataset.pos;
+          S.state = "play";
+          syncPlayingRows(activePlayer());
+          cmd("phat_id", {id: +row.dataset.id}).then(() => setTimeout(poll, 350));
+        }
       };
     } catch (e) { el.innerHTML = `<div class="empty err">${esc(e.message)}</div>`; }
     return;
@@ -1550,9 +1761,11 @@ async function loadLibBody() {
         </div>
       </div>`;
       html += t.bai.map((b, i) => {
-        const isNow = !!(S.bai && S.bai.file === b.file);
-        return `<div class="list-item${isNow ? " now" : ""}" data-bi="${i}">
-        <div class="list-num">${isNow ? IC.eq(S.state === "play") : esc(b.so || i + 1)}</div>
+        const mpdAct = activePlayer().src === "mpd" && S.state !== "stop";
+        const isNow = mpdAct && !!(S.bai && S.bai.file === b.file);
+        const numTxt = String(b.so || i + 1);
+        return `<div class="list-item${isNow ? " now" : ""}" data-bi="${i}" data-uri="${esc(b.file)}" data-num="${esc(numTxt)}">
+        <div class="list-num">${isNow ? IC.eq(S.state === "play") : esc(numTxt)}</div>
         <div class="list-mid"><div class="list-t">${esc(b.ten)}</div><div class="list-s">${esc(b.nghe_si)}</div></div>
         <div class="list-dur">${fmtTime(b.dai)}</div>
       </div>`;
@@ -1593,9 +1806,11 @@ async function openSavedPlaylist(ten, keepSort = false, keepFilter = "") {
       const box = $("plList"); if (!box) return;
       box.innerHTML = list.length ? list.map(b => {
         const thumb = b.anh ? b.anh : (DEMO_MODE ? "" : piUrl("/thumb?path=" + encodeURIComponent(b.uri)));
-        const isNow = curFile === b.uri;
-        return `<div class="list-item${isNow ? " now" : ""}" data-pidx="${b.vi_tri}">
-          <div class="list-num">${isNow ? IC.eq(S.state === "play") : (b.vi_tri + 1)}</div>
+        const mpdAct = activePlayer().src === "mpd" && S.state !== "stop";
+        const isNow = mpdAct && curFile === b.uri;
+        const numTxt = String(b.vi_tri + 1);
+        return `<div class="list-item${isNow ? " now" : ""}" data-pidx="${b.vi_tri}" data-uri="${esc(b.uri)}" data-num="${numTxt}">
+          <div class="list-num">${isNow ? IC.eq(S.state === "play") : numTxt}</div>
           <div class="list-thumb${b.youtube ? " yt" : ""}" style="${thumb ? `background-image:url('${esc(thumb)}')` : ""}"></div>
           <div class="list-mid"><div class="list-t">${esc(b.ten)}</div><div class="list-s">${esc([b.nghe_si, b.album].filter(Boolean).join(" · "))}</div></div>
           <div class="list-dur">${b.dai ? fmtTime(b.dai) : ""}</div>
@@ -1709,7 +1924,8 @@ function drawYtList(ds, emptyMsg) {
   </div>` : "";
   el.innerHTML = plBar + ds.map((m, i) => {
     const liked = ytFav.has(m.id);
-    return `<div class="list-item${m.id === curYt ? " now" : ""}" data-yi="${i}">
+    const isNow = activePlayer().src === "mpd" && S.state !== "stop" && m.id === curYt;
+    return `<div class="list-item${isNow ? " now" : ""}" data-yi="${i}" data-ytid="${esc(m.id)}">
     <div class="list-thumb yt" style="background-image:url('${esc(m.anh)}')">${m.giay ? `<span class="tile-badge">${fmtTime(m.giay)}</span>` : ""}</div>
     <div class="list-mid"><div class="list-t">${esc(m.ten)}</div><div class="list-s">${esc(m.kenh)}</div></div>
     <button class="list-btn" data-ya="lib" title="Lưu vào Thư viện">${IC.lib(false)}</button>
